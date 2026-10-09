@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 
 import { db } from "@/db/drizzle";
+import { handleApiError } from "@/lib/APIs/api-errors";
 import { requireAdmin } from "@/lib/APIs/auth";
 import { adminPaymentIdSchema } from "@/lib/validations/admin-payment";
 
@@ -155,17 +156,6 @@ export async function GET(
       data: payment,
     });
   } catch (error) {
-    console.error("GET /api/admin/payments/[id] error:", error);
-
-    return Response.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : "Failed to fetch payment",
-      },
-      {
-        status: 500,
-      },
-    );
+    return handleApiError(error);
   }
 }

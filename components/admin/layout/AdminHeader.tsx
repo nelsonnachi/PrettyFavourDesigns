@@ -1,6 +1,6 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
+import { UserButton, useUser } from "@clerk/nextjs";
 
 import {
   Bell,
@@ -15,6 +15,8 @@ interface AdminHeaderProps {
 export function AdminHeader({
   onMenuClick,
 }: AdminHeaderProps) {
+  const { user, isLoaded } = useUser();
+
   return (
     <header className="sticky top-0 z-30 h-[72px] border-b border-border bg-background/95 backdrop-blur">
       <div className="flex h-full items-center gap-4 px-4 sm:px-6 lg:px-8">
@@ -65,13 +67,17 @@ export function AdminHeader({
           <div className="h-7 w-px bg-border" />
 
           {/* Clerk account */}
-          <UserButton
-            appearance={{
-              elements: {
-                avatarBox: "size-9",
-              },
-            }}
-          />
+          {isLoaded && user ? (
+            <UserButton
+              appearance={{
+                elements: {
+                  avatarBox: "size-9",
+                },
+              }}
+            />
+          ) : (
+            <div className="size-9 shrink-0 rounded-full bg-secondary" />
+          )}
         </div>
       </div>
     </header>

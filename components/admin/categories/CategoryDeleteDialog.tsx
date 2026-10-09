@@ -16,13 +16,10 @@ export function CategoryDeleteDialog({
 }: CategoryDeleteDialogProps) {
   const deleteCategory = useDeleteCategory();
 
-  async function handleDelete() {
-    try {
-      await deleteCategory.mutateAsync(category.id);
-      onClose();
-    } catch (error) {
-      console.error("Failed to delete category:", error);
-    }
+  function handleDelete() {
+    deleteCategory.mutate(category.id, {
+      onSuccess: onClose,
+    });
   }
 
   return (

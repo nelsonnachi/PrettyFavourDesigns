@@ -5,7 +5,7 @@ import { UserButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 
 import { adminNavigation } from "./admin-navigation";
 
@@ -71,10 +71,30 @@ export function AdminMobileNav({ open, onClose }: AdminMobileNavProps) {
         </div>
 
         {/* ================================================== */}
+        {/* BACK TO STOREFRONT */}
+        {/* ================================================== */}
+
+        <div className="px-3 pt-4">
+          <Link
+            href="/"
+            onClick={onClose}
+            className="group flex h-10 items-center gap-2.5 rounded-lg px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft
+              size={15}
+              strokeWidth={1.8}
+              className="transition-transform duration-200 group-hover:-translate-x-0.5"
+            />
+
+            <span>Back to Store</span>
+          </Link>
+        </div>
+
+        {/* ================================================== */}
         {/* NAVIGATION */}
         {/* ================================================== */}
 
-        <nav className="flex-1 overflow-y-auto px-3 py-5">
+        <nav className="flex-1 overflow-y-auto px-3 py-3">
           <div className="space-y-1">
             {adminNavigation.map((item) => {
               const Icon = item.icon;

@@ -30,7 +30,7 @@ export function OrderFilters({
 
   return (
     <div className="rounded-2xl border bg-card p-4">
-      <div className="flex flex-col gap-3 xl:flex-row">
+      <div className="flex flex-col gap-3 lg:flex-row">
         {/* Search */}
         <div className="relative min-w-0 flex-1">
           <Search

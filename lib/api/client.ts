@@ -1,4 +1,9 @@
 import { ApiClientError } from "./api-client-error";
+import { getApiErrorMessage } from "./error-message";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
 
 export async function apiClient<T>(
   url: string,
@@ -35,15 +40,23 @@ export async function apiClient<T>(
     headers,
   });
 
-  const data = await response
-    .json()
-    .catch(() => null);
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new ApiClientError(
+      response.ok
+        ? "The server returned an invalid response."
+        : "The server returned an unreadable error response.",
+      response.status,
+    );
+  }
 
   if (!response.ok) {
     throw new ApiClientError(
-      data?.error ?? "Something went wrong.",
+      getApiErrorMessage(data, "Something went wrong."),
       response.status,
-      data?.details,
+      isRecord(data) ? data.details : undefined,
     );
   }
 

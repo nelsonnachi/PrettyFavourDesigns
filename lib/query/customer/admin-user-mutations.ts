@@ -5,23 +5,10 @@ import type {
   UpdateAdminUserInput,
   UpdateAdminUserResponse,
 } from "./admin-user-types";
-
-// ============================================================
-// API ERROR HELPER
-// ============================================================
-
-async function getApiError(
-  response: Response,
-  fallback: string,
-) {
-  try {
-    const body = await response.json();
-
-    return body?.message ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
+import {
+  readApiError,
+  readApiResponse,
+} from "@/lib/api/error-message";
 
 // ============================================================
 // CREATE ADMIN USER
@@ -44,14 +31,17 @@ export async function createAdminUser(
 
   if (!response.ok) {
     throw new Error(
-      await getApiError(
+      await readApiError(
         response,
         "Failed to create user",
       ),
     );
   }
 
-  return response.json();
+  return readApiResponse<CreateAdminUserResponse>(
+    response,
+    "The server returned an invalid create-user response.",
+  );
 }
 
 // ============================================================
@@ -76,14 +66,17 @@ export async function updateAdminUser(
 
   if (!response.ok) {
     throw new Error(
-      await getApiError(
+      await readApiError(
         response,
         "Failed to update user",
       ),
     );
   }
 
-  return response.json();
+  return readApiResponse<UpdateAdminUserResponse>(
+    response,
+    "The server returned an invalid update-user response.",
+  );
 }
 
 // ============================================================
@@ -103,12 +96,15 @@ export async function deleteAdminUser(
 
   if (!response.ok) {
     throw new Error(
-      await getApiError(
+      await readApiError(
         response,
         "Failed to delete user",
       ),
     );
   }
 
-  return response.json();
+  return readApiResponse<DeleteAdminUserResponse>(
+    response,
+    "The server returned an invalid delete-user response.",
+  );
 }

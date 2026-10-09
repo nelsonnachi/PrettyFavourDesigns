@@ -20,16 +20,51 @@ const dmSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+/**
+ * =========================================================
+ * SITE METADATA
+ * =========================================================
+ */
+
 export const metadata: Metadata = {
-  title: "SHOPPFD",
-  description: "Your all in one place for everything bags",
+  title: {
+    default: "SHOPPFD",
+    template: "%s | SHOPPFD",
+  },
+
+  description:
+    "SHOPPFD is your all-in-one place for everything bags. Discover, shop, and enjoy a curated collection of stylish, quality bags for every occasion.",
+
+  keywords: [
+    "SHOPPFD",
+    "bags",
+    "handbags",
+    "tote bags",
+    "backpacks",
+    "fashion bags",
+    "buy bags online",
+    "bag store",
+  ],
+
+  authors: [
+    {
+      name: "SHOPPFD",
+    },
+  ],
+
+  creator: "SHOPPFD",
+  publisher: "SHOPPFD",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body
-        className={`${dmSans.variable} ${cormorant.variable} antialiased`}
+        className={`
+          ${dmSans.variable}
+          ${cormorant.variable}
+          antialiased
+        `}
         suppressHydrationWarning
       >
         <ClerkProvider>

@@ -229,6 +229,7 @@ export function MessageDetails({ messageId }: MessageDetailsProps) {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const messageQuery = useAdminContactMessage(messageId);
 
@@ -288,33 +289,26 @@ export function MessageDetails({ messageId }: MessageDetailsProps) {
   // TOGGLE READ
   // ==========================================================
 
-  async function handleToggleRead() {
-    try {
-      await updateMessage.mutateAsync({
-        id: currentMessage.id,
-        data: {
-          isRead: !currentMessage.isRead,
-        },
-      });
-    } catch (error) {
-      console.error("Failed to update message:", error);
-    }
+  function handleToggleRead() {
+    updateMessage.mutate({
+      id: currentMessage.id,
+      data: {
+        isRead: !currentMessage.isRead,
+      },
+    });
   }
 
   // ==========================================================
   // DELETE
   // ==========================================================
 
-  async function handleDelete() {
-    try {
-      await deleteMessage.mutateAsync(currentMessage.id);
-
-      setDeleteOpen(false);
-
-      router.push("/admin/messages");
-    } catch (error) {
-      console.error("Failed to delete message:", error);
-    }
+  function handleDelete() {
+    deleteMessage.mutate(currentMessage.id, {
+      onSuccess: () => {
+        setDeleteOpen(false);
+        router.push("/admin/messages");
+      },
+    });
   }
 
   // ==========================================================
@@ -325,13 +319,14 @@ export function MessageDetails({ messageId }: MessageDetailsProps) {
     try {
       await navigator.clipboard.writeText(currentMessage.id);
 
+      setCopyError(null);
       setCopied(true);
 
       window.setTimeout(() => {
         setCopied(false);
       }, 1500);
-    } catch (error) {
-      console.error("Failed to copy message ID:", error);
+    } catch {
+      setCopyError("Could not copy the message ID. Please copy it manually.");
     }
   }
 
@@ -400,7 +395,9 @@ export function MessageDetails({ messageId }: MessageDetailsProps) {
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
-            Unable to update the message. Please try again.
+            {updateMessage.error instanceof Error
+              ? updateMessage.error.message
+              : "Unable to update the message. Please try again."}
           </div>
         )}
 
@@ -413,7 +410,18 @@ export function MessageDetails({ messageId }: MessageDetailsProps) {
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
-            Unable to delete the message. Please try again.
+            {deleteMessage.error instanceof Error
+              ? deleteMessage.error.message
+              : "Unable to delete the message. Please try again."}
+          </div>
+        )}
+
+        {copyError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {copyError}
           </div>
         )}
 

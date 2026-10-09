@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { eq } from "drizzle-orm";
-
 import { db } from "@/db/drizzle";
-import { orders } from "@/db/schema/orders";
 
 import { requireUser } from "@/lib/APIs/auth";
 import { ApiError, handleApiError } from "@/lib/APIs/api-errors";
+import { cancelUnpaidOrder } from "@/lib/APIs/payments/cancel-unpaid-order";
 
 import { orderIdParamSchema } from "@/lib/validations/orders";
 
@@ -88,17 +86,12 @@ export async function PATCH(
     }
 
     // --------------------------------------------------------
-    // 7. Cancel order
+    // 7. Release reserved stock and cancel the unpaid order
     // --------------------------------------------------------
 
-    const [updatedOrder] = await db
-      .update(orders)
-      .set({
-        status: "cancelled",
-        updatedAt: new Date(),
-      })
-      .where(eq(orders.id, order.id))
-      .returning();
+    const updatedOrder = await cancelUnpaidOrder({
+      orderId: order.id,
+    });
 
     // --------------------------------------------------------
     // 8. Return

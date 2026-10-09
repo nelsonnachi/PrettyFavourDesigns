@@ -608,26 +608,23 @@ export async function POST(req: NextRequest) {
       },
     );
   } catch (error) {
-    console.error("POST /api/admin/products error:", error);
-
     // ========================================================
     // CLEANUP CLOUDINARY
     // ========================================================
 
-    await Promise.allSettled(
+    const cleanupResults = await Promise.allSettled(
       uploadedPublicIds.map((publicId) => deleteImageFromCloudinary(publicId)),
     );
 
-    console.error("POST /api/admin/products error:", error);
+    cleanupResults.forEach((result) => {
+      if (result.status === "rejected") {
+        console.error(
+          "Failed to clean up uploaded product image:",
+          result.reason,
+        );
+      }
+    });
 
-    return Response.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
-      },
-      {
-        status: 500,
-      },
-    );
+    return handleApiError(error);
   }
 }

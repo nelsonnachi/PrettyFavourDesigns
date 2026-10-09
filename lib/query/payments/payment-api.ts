@@ -3,6 +3,10 @@ import type {
   AdminPaymentFilters,
   AdminPaymentsResponse,
 } from "./payment-types";
+import {
+  readApiError,
+  readApiResponse,
+} from "@/lib/api/error-message";
 
 // ============================================================
 // BASE URL
@@ -90,23 +94,14 @@ export async function getAdminPayments(
     cache: "no-store",
   });
 
-  const result =
-    (await response.json()) as
-      | AdminPaymentsResponse
-      | {
-          success: false;
-          message: string;
-        };
-
   if (!response.ok) {
-    throw new Error(
-      "message" in result
-        ? result.message
-        : "Failed to fetch payments",
-    );
+    throw new Error(await readApiError(response, "Failed to fetch payments"));
   }
 
-  return result as AdminPaymentsResponse;
+  return readApiResponse<AdminPaymentsResponse>(
+    response,
+    "The server returned an invalid payments response.",
+  );
 }
 
 // ============================================================
@@ -128,21 +123,12 @@ export async function getAdminPayment(
     },
   );
 
-  const result =
-    (await response.json()) as
-      | AdminPaymentDetailResponse
-      | {
-          success: false;
-          message: string;
-        };
-
   if (!response.ok) {
-    throw new Error(
-      "message" in result
-        ? result.message
-        : "Failed to fetch payment",
-    );
+    throw new Error(await readApiError(response, "Failed to fetch payment"));
   }
 
-  return result as AdminPaymentDetailResponse;
+  return readApiResponse<AdminPaymentDetailResponse>(
+    response,
+    "The server returned an invalid payment response.",
+  );
 }

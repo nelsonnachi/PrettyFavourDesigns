@@ -97,6 +97,7 @@ export function ProductForm({ mode }: ProductFormProps) {
       reservedStock: "0",
     },
   ]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // ============================================================
   // IMAGE HANDLERS
@@ -299,11 +300,16 @@ export function ProductForm({ mode }: ProductFormProps) {
     }
 
     try {
+      setSubmitError(null);
       await createProduct.mutateAsync(formData);
 
       router.push("/admin/products");
     } catch (error) {
-      console.error("Failed to create product:", error);
+      setSubmitError(
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : "Failed to create product. Please try again.",
+      );
     }
   }
 
@@ -335,6 +341,15 @@ export function ProductForm({ mode }: ProductFormProps) {
         onSubmit={handleSubmit}
         className="space-y-6"
       >
+        {submitError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {submitError}
+          </p>
+        )}
+
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           {/* LEFT */}
           <div className="space-y-6">

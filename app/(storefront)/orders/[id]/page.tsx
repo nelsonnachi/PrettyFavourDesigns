@@ -1,9 +1,23 @@
+import type { Metadata } from "next";
+
+import OrderDetails from "./order-details";
+
+/**
+ * =========================================================
+ * ORDER DETAILS PAGE METADATA
+ * =========================================================
+ */
+
+export const metadata: Metadata = {
+  title: "Order Details",
+
+  description:
+    "View the items, payment status, and delivery progress of your SHOPPFD order.",
+};
 
 // ============================================================
 // PAGE
 // ============================================================
-
-import OrderDetails from "./order-details";
 
 export default async function OrderDetailsPage({
   params,

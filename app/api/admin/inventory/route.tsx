@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 
 import { db } from "@/db/drizzle";
+import { handleApiError } from "@/lib/APIs/api-errors";
 import { requireAdmin } from "@/lib/APIs/auth";
 
 export const runtime = "nodejs";
@@ -432,23 +433,6 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error(
-      "GET /api/admin/inventory error:",
-      error,
-    );
-
-    return Response.json(
-      {
-        success: false,
-
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to fetch inventory",
-      },
-      {
-        status: 500,
-      },
-    );
+    return handleApiError(error);
   }
 }

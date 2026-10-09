@@ -4,6 +4,9 @@ import {
   cleanupAbandonedPaystackPayments,
 } from "@/lib/APIs/payments/cleanup-pending-payments";
 
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
 // ============================================================
 // CLEANUP ABANDONED PAYMENTS
 // ============================================================

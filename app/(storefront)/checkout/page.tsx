@@ -1,6 +1,25 @@
+import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
 
 import { CheckoutPage } from "@/components/(storefront)/checkout/checkout-page";
+
+/**
+ * =========================================================
+ * CHECKOUT PAGE METADATA
+ * =========================================================
+ */
+
+export const metadata: Metadata = {
+  title: "Checkout",
+
+  description:
+    "Complete your SHOPPFD order securely. Confirm your delivery details and payment to finish your purchase.",
+
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function CheckoutRoute() {
   // ==========================================================

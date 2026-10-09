@@ -3,23 +3,10 @@ import type {
   AdminUsersQuery,
   AdminUsersResponse,
 } from "./admin-user-types";
-
-// ============================================================
-// API ERROR HELPER
-// ============================================================
-
-async function getApiError(
-  response: Response,
-  fallback: string,
-) {
-  try {
-    const body = await response.json();
-
-    return body?.message ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
+import {
+  readApiError,
+  readApiResponse,
+} from "@/lib/api/error-message";
 
 // ============================================================
 // GET ADMIN USERS
@@ -73,14 +60,17 @@ export async function getAdminUsers(
 
   if (!response.ok) {
     throw new Error(
-      await getApiError(
+      await readApiError(
         response,
         "Failed to fetch users",
       ),
     );
   }
 
-  return response.json();
+  return readApiResponse<AdminUsersResponse>(
+    response,
+    "The server returned an invalid users response.",
+  );
 }
 
 // ============================================================
@@ -101,12 +91,15 @@ export async function getAdminUser(
 
   if (!response.ok) {
     throw new Error(
-      await getApiError(
+      await readApiError(
         response,
         "Failed to fetch user",
       ),
     );
   }
 
-  return response.json();
+  return readApiResponse<AdminUserResponse>(
+    response,
+    "The server returned an invalid user response.",
+  );
 }

@@ -6,6 +6,7 @@ import { orders } from "@/db/schema/orders";
 
 import { requireAdmin } from "@/lib/APIs/auth";
 import { handleApiError } from "@/lib/APIs/api-errors";
+import { cancelUnpaidOrder } from "@/lib/APIs/payments/cancel-unpaid-order";
 import { completeCashOnDeliveryPayment } from "@/lib/APIs/payments/complete-cod-payment";
 
 import {
@@ -111,6 +112,20 @@ export async function PATCH(
         data: {
           order: result.order,
           payment: result.payment,
+        },
+      });
+    }
+
+    if (status === "cancelled" && existingOrder.paymentStatus !== "paid") {
+      const cancelledOrder = await cancelUnpaidOrder({
+        orderId,
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: "Order cancelled and reserved stock released successfully",
+        data: {
+          order: cancelledOrder,
         },
       });
     }

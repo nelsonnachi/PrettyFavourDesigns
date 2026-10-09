@@ -3,6 +3,10 @@ import type {
   AdminInventoryQuery,
   AdminInventoryResponse,
 } from "./inventory-types";
+import {
+  readApiError,
+  readApiResponse,
+} from "@/lib/api/error-message";
 
 // ============================================================
 // INVENTORY API
@@ -60,23 +64,14 @@ export async function getAdminInventory(
     },
   );
 
-  const result =
-    (await response.json()) as
-      | AdminInventoryResponse
-      | {
-          success: false;
-          message: string;
-        };
-
   if (!response.ok) {
-    throw new Error(
-      "message" in result
-        ? result.message
-        : "Failed to fetch inventory",
-    );
+    throw new Error(await readApiError(response, "Failed to fetch inventory"));
   }
 
-  return result as AdminInventoryResponse;
+  return readApiResponse<AdminInventoryResponse>(
+    response,
+    "The server returned an invalid inventory response.",
+  );
 }
 
 // ============================================================
@@ -95,21 +90,14 @@ export async function getAdminInventoryItem(
     },
   );
 
-  const result =
-    (await response.json()) as
-      | AdminInventoryDetailResponse
-      | {
-          success: false;
-          message: string;
-        };
-
   if (!response.ok) {
     throw new Error(
-      "message" in result
-        ? result.message
-        : "Failed to fetch inventory item",
+      await readApiError(response, "Failed to fetch inventory item"),
     );
   }
 
-  return result as AdminInventoryDetailResponse;
+  return readApiResponse<AdminInventoryDetailResponse>(
+    response,
+    "The server returned an invalid inventory item response.",
+  );
 }

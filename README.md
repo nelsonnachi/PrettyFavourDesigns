@@ -29,6 +29,24 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+### Payment cleanup cron
+
+`vercel.json` schedules `/api/cron/payments/cleanup` to run daily at 00:00 UTC.
+The cleanup checks pending Paystack payments that are at least 30 minutes old
+and releases stock only after Paystack confirms the payment failed, was
+abandoned, or was reversed.
+
+Before deploying, add `CRON_SECRET` to the Vercel project's Environment
+Variables for the Production environment. Use a long, random secret and keep
+the same value in any other environment where the cron route is called. Vercel
+sends this secret to the route in the `Authorization: Bearer ...` header.
+
+Vercel Hobby permits only one cron run per day, so the daily schedule works
+on that plan but can leave an eligible reservation held until the next run.
+To check payments more frequently, use a Vercel plan that allows frequent
+cron schedules and change the schedule in `vercel.json` (for example,
+`*/10 * * * *` to run every 10 minutes).
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

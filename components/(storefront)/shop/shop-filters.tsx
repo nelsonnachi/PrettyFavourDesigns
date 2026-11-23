@@ -51,17 +51,17 @@ type PriceOption = {
 
 const PRICE_OPTIONS: PriceOption[] = [
   {
-    label: "Under ₦50,000",
-    maxPrice: 49999,
+    label: "Under ₦15,000",
+    maxPrice: 14999,
   },
   {
-    label: "₦50,000 – ₦100,000",
-    minPrice: 50000,
-    maxPrice: 100000,
+    label: "₦16,000 – ₦25,000",
+    minPrice: 16000,
+    maxPrice: 24999,
   },
   {
-    label: "₦100,000+",
-    minPrice: 100000,
+    label: "₦30,000+",
+    minPrice: 30000,
   },
 ];
 

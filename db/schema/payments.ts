@@ -1,3 +1,4 @@
+
 import {
   pgTable,
   uuid,
@@ -11,6 +12,7 @@ import {
 import { paymentStatusEnum } from "./enums";
 
 import { orders } from "./orders";
+import { bankAccounts } from "./bank-accounts";
 
 export const payments = pgTable(
   "payments",
@@ -24,6 +26,21 @@ export const payments = pgTable(
       .references(() => orders.id, {
         onDelete: "cascade",
       }),
+
+    // Receiving bank account used for this payment.
+    // Nullable to preserve existing payment records.
+    bankAccountId: uuid("bank_account_id")
+      .references(() => bankAccounts.id, {
+        onDelete: "set null",
+      }),
+
+    // Snapshot of the receiving account details at checkout.
+    // These details remain unchanged if the admin updates the bank account.
+    bankName: text("bank_name"),
+
+    accountName: text("account_name"),
+
+    accountNumber: text("account_number"),
 
     provider: text("provider")
       .notNull()
@@ -83,5 +100,9 @@ export const payments = pgTable(
     createdAtIdx: index(
       "payments_created_at_idx",
     ).on(table.createdAt),
+
+    bankAccountIdx: index(
+      "payments_bank_account_idx",
+    ).on(table.bankAccountId),
   }),
 );

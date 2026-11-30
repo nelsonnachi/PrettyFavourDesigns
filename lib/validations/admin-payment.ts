@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 // ============================================================
@@ -44,6 +45,7 @@ export const adminPaymentFiltersSchema = z.object({
     .enum([
       "paystack",
       "cash_on_delivery",
+      "bank_transfer",
     ])
     .optional(),
 

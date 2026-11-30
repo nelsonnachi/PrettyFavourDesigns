@@ -1,3 +1,4 @@
+
 // ============================================================
 // ORDER TYPES
 // ============================================================
@@ -18,7 +19,8 @@ export type PaymentStatus =
 
 export type PaymentMethod =
   | "paystack"
-  | "cash_on_delivery";
+  | "cash_on_delivery"
+  | "bank_transfer";
 
 // ============================================================
 // PAGINATION
@@ -98,6 +100,11 @@ export type OrderPayment = {
   currency: string;
 
   status: string;
+
+  // Bank account snapshot
+  bankName: string | null;
+  accountName: string | null;
+  accountNumber: string | null;
 
   paidAt: string | null;
   createdAt: string;
@@ -218,6 +225,11 @@ export type AdminOrderDetails = {
     amount: string;
     currency: string;
     status: string;
+
+    bankName: string | null;
+    accountName: string | null;
+    accountNumber: string | null;
+
     gatewayResponse?: unknown;
     paidAt: string | null;
     createdAt: string;
@@ -316,5 +328,3 @@ export type AdminOrderQueryParams = {
 
   paymentMethod?: PaymentMethod | "";
 };
-
-

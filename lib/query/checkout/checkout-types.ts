@@ -1,3 +1,4 @@
+
 // ============================================================
 // CHECKOUT TYPES
 // ============================================================
@@ -6,7 +7,10 @@
 // PAYMENT METHOD
 // ============================================================
 
-export type PaymentMethod = "paystack" | "cash_on_delivery";
+export type PaymentMethod =
+  | "paystack"
+  | "cash_on_delivery"
+  | "bank_transfer";
 
 // ============================================================
 // ORDER STATUS
@@ -62,6 +66,12 @@ export type CheckoutPayment = {
   currency: string;
 
   status: PaymentStatus;
+
+  bankName: string | null;
+
+  accountName: string | null;
+
+  accountNumber: string | null;
 };
 
 // ============================================================

@@ -62,6 +62,7 @@ export const paymentMethodEnum = pgEnum(
   [
     "paystack",
     "cash_on_delivery",
+    "bank_transfer",
   ],
 );
 

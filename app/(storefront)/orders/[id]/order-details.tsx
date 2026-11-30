@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -306,6 +307,9 @@ function OrderContent({
     amount: string;
     currency: string;
     status: string;
+    bankName: string | null;
+    accountName: string | null;
+    accountNumber: string | null;
     paidAt: string | null;
     createdAt: string;
     updatedAt?: string;
@@ -361,11 +365,8 @@ function OrderContent({
               },
             ].map((step, index) => {
               const stepNumber = index + 1;
-
               const Icon = step.icon;
-
-              const active =
-                stepNumber <= currentStep;
+              const active = stepNumber <= currentStep;
 
               return (
                 <div
@@ -497,7 +498,7 @@ function OrderContent({
               </p>
 
               <h2 className="mt-1 text-lg font-semibold capitalize text-[#211b17]">
-                {order.paymentMethod.replace("_", " ")}
+                {order.paymentMethod.replace(/_/g, " ")}
               </h2>
             </div>
           </div>
@@ -509,7 +510,7 @@ function OrderContent({
               </p>
 
               <p className="mt-1 text-sm font-semibold capitalize text-[#211b17]">
-                {order.paymentStatus.replace("_", " ")}
+                {order.paymentStatus.replace(/_/g, " ")}
               </p>
             </div>
 
@@ -525,6 +526,18 @@ function OrderContent({
               </div>
             )}
 
+            {payment && (
+              <div>
+                <p className="text-xs text-[#9b8d81]">
+                  Payment amount
+                </p>
+
+                <p className="mt-1 text-sm font-semibold text-[#211b17]">
+                  {formatCurrency(payment.amount)}
+                </p>
+              </div>
+            )}
+
             {payment?.paidAt && (
               <div>
                 <p className="text-xs text-[#9b8d81]">
@@ -536,19 +549,73 @@ function OrderContent({
                 </p>
               </div>
             )}
+          </div>
 
-            {payment && (
-              <div>
-                <p className="text-xs text-[#9b8d81]">
-                  Amount paid
+          {/* BANK TRANSFER DETAILS */}
+
+          {order.paymentMethod === "bank_transfer" && payment && (
+            <div className="mt-6 rounded-xl border border-[#e6ddd1] bg-[#faf7f1] p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9b8d81]">
+                Bank transfer details
+              </p>
+
+              <div className="mt-4 space-y-4">
+                <div>
+                  <p className="text-xs text-[#9b8d81]">
+                    Bank name
+                  </p>
+
+                  <p className="mt-1 text-sm font-semibold text-[#211b17]">
+                    {payment.bankName || "Not available"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-[#9b8d81]">
+                    Account name
+                  </p>
+
+                  <p className="mt-1 text-sm font-semibold text-[#211b17]">
+                    {payment.accountName || "Not available"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-[#9b8d81]">
+                    Account number
+                  </p>
+
+                  <p className="mt-1 text-lg font-bold tracking-wider text-[#211b17]">
+                    {payment.accountNumber || "Not available"}
+                  </p>
+                </div>
+
+                <div className="border-t border-[#e6ddd1] pt-4">
+                  <p className="text-xs leading-6 text-[#6f6258]">
+                    Please transfer the exact order amount to the
+                    account above. Your payment will remain pending
+                    until SHOPPFD verifies receipt of the funds.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PENDING PAYMENT NOTICE */}
+
+          {order.paymentMethod === "bank_transfer" &&
+            order.paymentStatus === "pending" && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <p className="text-sm font-semibold text-amber-900">
+                  Awaiting payment confirmation
                 </p>
 
-                <p className="mt-1 text-sm font-semibold text-[#211b17]">
-                  {formatCurrency(payment.amount)}
+                <p className="mt-1 text-xs leading-5 text-amber-800">
+                  Your order will move into processing after the
+                  payment has been verified by our team.
                 </p>
               </div>
             )}
-          </div>
         </section>
       </div>
 

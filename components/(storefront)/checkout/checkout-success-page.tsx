@@ -1,12 +1,17 @@
+
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import {
   ArrowRight,
   Check,
   Clock3,
+  Copy,
+  Landmark,
   MapPin,
+  MessageCircle,
   Package,
   ShoppingBag,
 } from "lucide-react";
@@ -40,6 +45,17 @@ export function CheckoutSuccessPage({
     isLoading,
     isError,
   } = useCustomerOrder(orderId);
+
+  const [copiedValue, setCopiedValue] = useState("");
+
+  async function copyToClipboard(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedValue(label);
+    } catch {
+      setCopiedValue("");
+    }
+  }
 
   // ==========================================================
   // INVALID ORDER
@@ -159,11 +175,40 @@ export function CheckoutSuccessPage({
     );
   }
 
-  const { order, items } = data.data;
+  const { order, items, payment } = data.data;
 
   const isCashOnDelivery =
-    order.paymentMethod ===
-    "cash_on_delivery";
+    order.paymentMethod === "cash_on_delivery";
+
+  const isBankTransfer =
+    order.paymentMethod === "bank_transfer";
+
+  const isPaymentPaid =
+    order.paymentStatus === "paid";
+
+  // ==========================================================
+  // WHATSAPP PAYMENT MESSAGE
+  // ==========================================================
+
+  const whatsappNumber = "2349121513122";
+
+  const amountToPay = payment?.amount ?? order.total;
+
+  const whatsappMessage = [
+    "Hello SHOPPFD, I have made a bank transfer for my order.",
+    "",
+    `Order number: ${order.orderNumber}`,
+    `Payment reference: ${payment?.reference ?? "Unavailable"}`,
+    `Amount transferred: ${formatNaira(amountToPay)}`,
+    "",
+    "I have attached my payment receipt for verification.",
+    "Kindly confirm my payment so my order can be processed.",
+    "",
+    "Thank you.",
+  ].join("\n");
+
+  const whatsappUrl =
+    `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
 
   // ==========================================================
   // SUCCESS
@@ -188,7 +233,7 @@ export function CheckoutSuccessPage({
             <ShoppingBag className="h-4 w-4" />
 
             <span className="hidden text-sm sm:inline">
-              Order confirmation
+              Order details
             </span>
           </div>
         </div>
@@ -211,7 +256,7 @@ export function CheckoutSuccessPage({
           </div>
 
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-            Order confirmed
+            Order placed
           </p>
 
           <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -219,14 +264,259 @@ export function CheckoutSuccessPage({
           </h1>
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
-            Your order has been received successfully. We
-            have everything we need to process your order.
+            Your order has been received successfully.
+            {isBankTransfer && !isPaymentPaid
+              ? " Complete your bank transfer using the details below. We will verify your payment before processing your order."
+              : " You can follow its progress from your orders page."}
           </p>
 
           <div className="mt-5 inline-flex items-center rounded-full bg-secondary px-4 py-2 text-sm font-medium">
             Order #{order.orderNumber}
           </div>
         </section>
+
+        {/* ================================================== */}
+        {/* AMOUNT TO PAY - DISPLAYED FIRST */}
+        {/* ================================================== */}
+
+        {isBankTransfer && (
+          <section className="mt-10 rounded-3xl border border-accent/20 bg-accent/5 p-7 text-center sm:p-10">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              {isPaymentPaid ? "Amount paid" : "Total amount to pay"}
+            </p>
+
+            <h2 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+              {formatNaira(amountToPay)}
+            </h2>
+
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-medium">
+              {isPaymentPaid ? (
+                <>
+                  <Check className="h-4 w-4 text-accent" />
+                  Payment confirmed
+                </>
+              ) : (
+                <>
+                  <Clock3 className="h-4 w-4 text-accent" />
+                  Awaiting payment
+                </>
+              )}
+            </div>
+
+            {!isPaymentPaid && (
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                Please transfer this exact amount to the bank account below.
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* ================================================== */}
+        {/* BANK TRANSFER INSTRUCTIONS */}
+        {/* ================================================== */}
+
+        {isBankTransfer && (
+          <section className="mt-8 rounded-3xl border border-border bg-card p-6 sm:p-8">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+                <Landmark className="h-5 w-5" />
+              </div>
+
+              <div>
+                <h2 className="text-lg font-semibold">
+                  Bank transfer details
+                </h2>
+
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  Transfer the exact amount displayed above to the store's
+                  bank account. Your order will be processed
+                  after we verify that the payment has been received.
+                </p>
+              </div>
+            </div>
+
+            {isPaymentPaid ? (
+              <div className="mt-6 rounded-2xl border border-border bg-secondary/50 p-5">
+                <div className="flex items-center gap-3">
+                  <Check className="h-5 w-5 text-accent" />
+
+                  <p className="font-semibold">
+                    Payment confirmed
+                  </p>
+                </div>
+
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Your payment has been confirmed. You can
+                  follow your order's progress from your orders page.
+                </p>
+              </div>
+            ) : (
+              <>
+                {payment?.bankName &&
+                payment.accountName &&
+                payment.accountNumber ? (
+                  <div className="mt-7 space-y-4">
+                    <div className="rounded-2xl bg-secondary/60 p-5">
+                      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        Bank name
+                      </p>
+
+                      <p className="mt-2 text-lg font-semibold">
+                        {payment.bankName}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl bg-secondary/60 p-5">
+                      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        Account name
+                      </p>
+
+                      <p className="mt-2 font-semibold">
+                        {payment.accountName}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl bg-secondary/60 p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                            Account number
+                          </p>
+
+                          <p className="mt-2 text-xl font-semibold tracking-wider">
+                            {payment.accountNumber}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyToClipboard(
+                              payment.accountNumber!,
+                              "account",
+                            )
+                          }
+                          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-secondary"
+                        >
+                          {copiedValue === "account" ? (
+                            <Check className="h-4 w-4" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+
+                          {copiedValue === "account"
+                            ? "Copied"
+                            : "Copy"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {payment.reference && (
+                      <div className="rounded-2xl bg-secondary/60 p-5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                              Payment reference
+                            </p>
+
+                            <p className="mt-2 break-all font-semibold">
+                              {payment.reference}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyToClipboard(
+                                payment.reference!,
+                                "reference",
+                              )
+                            }
+                            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-secondary"
+                          >
+                            {copiedValue === "reference" ? (
+                              <Check className="h-4 w-4" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+
+                            {copiedValue === "reference"
+                              ? "Copied"
+                              : "Copy"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* ====================================== */}
+                    {/* WHATSAPP RECEIPT BUTTON */}
+                    {/* ====================================== */}
+
+                    {payment.reference && (
+                      <div className="rounded-2xl border border-border p-5">
+                        <h3 className="font-semibold">
+                          Send your payment receipt
+                        </h3>
+
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                          After making your transfer, send your receipt
+                          to SHOPPFD on WhatsApp. Your order number,
+                          payment reference and amount will already
+                          be included in the message.
+                        </p>
+
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                        >
+                          <MessageCircle className="h-5 w-5" />
+                          Send receipt via WhatsApp
+                        </a>
+
+                        <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
+                          Remember to attach your transfer receipt
+                          in WhatsApp before sending the message.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-6 rounded-2xl border border-border bg-secondary/50 p-5">
+                    <p className="font-medium">
+                      Bank details are currently unavailable.
+                    </p>
+
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      Please contact the store before making
+                      a transfer. Your order has been placed,
+                      but do not send payment to an unverified
+                      account.
+                    </p>
+                  </div>
+                )}
+
+                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-border p-5">
+                  <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+
+                  <div>
+                    <p className="font-semibold">
+                      Awaiting payment confirmation
+                    </p>
+
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      After making your transfer, allow the
+                      store to verify the payment. Your order
+                      will move into processing once payment
+                      has been confirmed.
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+        )}
 
         {/* ================================================== */}
         {/* COD PAYMENT NOTICE */}
@@ -282,9 +572,7 @@ export function CheckoutSuccessPage({
             </span>
           </div>
 
-          {/* ================================================== */}
           {/* ITEMS */}
-          {/* ================================================== */}
 
           <div className="divide-y divide-border">
             {items.map((item) => (
@@ -333,9 +621,7 @@ export function CheckoutSuccessPage({
             ))}
           </div>
 
-          {/* ================================================== */}
           {/* TOTALS */}
-          {/* ================================================== */}
 
           <div className="border-t border-border pt-5">
             <div className="flex items-center justify-between text-sm">

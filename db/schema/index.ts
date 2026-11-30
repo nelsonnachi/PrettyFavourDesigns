@@ -33,3 +33,5 @@ export * from "./newsletter";
 export * from "./inventory-movements";
 
 export * from "./order-shipping-addresses";
+
+export * from "./bank-accounts";

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -20,11 +21,7 @@ type CheckoutSubmitButtonProps = {
   addressId: string;
   paymentMethod: PaymentMethod;
   notes: string;
-
-  // NEW: the code to send. Only set when the code was checked and is valid.
   discountCode?: string;
-
-  // NEW: true while the discount is being checked
   isCheckingDiscount: boolean;
 };
 
@@ -52,46 +49,29 @@ export function CheckoutSubmitButton({
   async function handleCheckout() {
     setErrorMessage("");
 
-    // ======================================================
-    // ADDRESS
-    // ======================================================
-
     if (!addressId) {
       setErrorMessage("Please select a shipping address.");
-
       return;
     }
-
-    // ======================================================
-    // IDEMPOTENCY KEY
-    // ======================================================
 
     const idempotencyKey = createIdempotencyKey();
 
     try {
-      // ====================================================
-      // CREATE ORDER
-      // ====================================================
-
       const checkoutResponse = await createCheckoutMutation.mutateAsync({
         idempotencyKey,
-
         addressId,
-
         paymentMethod,
-
         notes: notes.trim() || undefined,
-
-        discountCode, // NEW
+        discountCode,
       });
 
       const order = checkoutResponse.data.order;
 
-      // ====================================================
-      // CASH ON DELIVERY
-      // ====================================================
-
-      if (paymentMethod === "cash_on_delivery") {
+      // Bank transfer and COD go directly to order success.
+      if (
+        paymentMethod === "bank_transfer" ||
+        paymentMethod === "cash_on_delivery"
+      ) {
         window.location.href = `/checkout/success?order=${encodeURIComponent(
           order.id,
         )}`;
@@ -99,23 +79,18 @@ export function CheckoutSubmitButton({
         return;
       }
 
-      // ====================================================
-      // PAYSTACK
-      // ====================================================
+      // Retain Paystack initialization for future use.
+      const paymentResponse =
+        await initializePaystackMutation.mutateAsync({
+          orderId: order.id,
+        });
 
-      const paymentResponse = await initializePaystackMutation.mutateAsync({
-        orderId: order.id,
-      });
-
-      const authorizationUrl = paymentResponse.data.authorizationUrl;
+      const authorizationUrl =
+        paymentResponse.data.authorizationUrl;
 
       if (!authorizationUrl) {
         throw new Error("Paystack payment could not be initialized.");
       }
-
-      // ====================================================
-      // REDIRECT TO PAYSTACK
-      // ====================================================
 
       window.location.href = authorizationUrl;
     } catch (error) {
@@ -129,10 +104,6 @@ export function CheckoutSubmitButton({
 
   return (
     <div>
-      {/* ================================================== */}
-      {/* ERROR */}
-      {/* ================================================== */}
-
       {errorMessage && (
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
@@ -142,10 +113,6 @@ export function CheckoutSubmitButton({
           </p>
         </div>
       )}
-
-      {/* ================================================== */}
-      {/* BUTTON */}
-      {/* ================================================== */}
 
       <button
         type="button"

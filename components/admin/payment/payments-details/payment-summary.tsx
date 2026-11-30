@@ -1,17 +1,24 @@
+
+"use client";
+
 import {
   CalendarDays,
   CheckCircle2,
   CircleDollarSign,
   Clock3,
+  Copy,
   CreditCard,
   Hash,
+  Landmark,
   ReceiptText,
 } from "lucide-react";
 
-
 import { PaymentMethodBadge } from "../payment-method-badge";
 import { PaymentStatusBadge } from "../payment-status-badge";
-import { AdminPaymentDetail } from "@/lib/query/payments/payment-types";
+
+import type {
+  AdminPaymentDetail,
+} from "@/lib/query/payments/payment-types";
 
 interface PaymentSummaryProps {
   payment: AdminPaymentDetail;
@@ -50,8 +57,12 @@ function formatDate(
 export function PaymentSummary({
   payment,
 }: PaymentSummaryProps) {
+  const isBankTransfer =
+    payment.provider === "bank_transfer";
+
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
+      {/* Payment amount */}
       <div className="border-b p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -79,6 +90,7 @@ export function PaymentSummary({
         </div>
       </div>
 
+      {/* Payment information */}
       <div className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
         <InfoItem
           icon={Hash}
@@ -142,13 +154,58 @@ export function PaymentSummary({
         />
       </div>
 
+      {/* Bank transfer receiving account */}
+      {isBankTransfer && (
+        <div className="border-t p-6">
+          <div className="flex items-center gap-2">
+            <Landmark className="h-4 w-4 text-muted-foreground" />
+
+            <h3 className="text-sm font-semibold">
+              Receiving bank account
+            </h3>
+          </div>
+
+          {payment.bankName &&
+          payment.accountName &&
+          payment.accountNumber ? (
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <BankDetail
+                label="Bank"
+                value={payment.bankName}
+              />
+
+              <BankDetail
+                label="Account name"
+                value={payment.accountName}
+              />
+
+              <BankDetail
+                label="Account number"
+                value={payment.accountNumber}
+                copyable
+              />
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No receiving bank account snapshot is available for this payment.
+            </p>
+          )}
+
+          <p className="mt-4 text-xs text-muted-foreground">
+            These are the bank details saved when the customer placed the order.
+            They remain unchanged if the store's bank account details are later updated.
+          </p>
+        </div>
+      )}
+
+      {/* Gateway response */}
       {payment.gatewayResponse && (
         <div className="border-t p-6">
           <div className="flex items-center gap-2">
             <ReceiptText className="h-4 w-4 text-muted-foreground" />
 
             <h3 className="text-sm font-medium">
-              Gateway response
+              Payment response
             </h3>
           </div>
 
@@ -160,6 +217,10 @@ export function PaymentSummary({
     </div>
   );
 }
+
+// ============================================================
+// INFORMATION ITEM
+// ============================================================
 
 interface InfoItemProps {
   icon: typeof Hash;
@@ -193,9 +254,51 @@ function InfoItem({
           onClick={() =>
             navigator.clipboard.writeText(value)
           }
-          className="mt-1 text-xs text-muted-foreground hover:text-foreground"
+          className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
-          Copy reference
+          <Copy className="h-3 w-3" />
+          Copy
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ============================================================
+// BANK DETAIL
+// ============================================================
+
+interface BankDetailProps {
+  label: string;
+  value: string;
+  copyable?: boolean;
+}
+
+function BankDetail({
+  label,
+  value,
+  copyable = false,
+}: BankDetailProps) {
+  return (
+    <div className="rounded-lg border p-4">
+      <p className="text-xs text-muted-foreground">
+        {label}
+      </p>
+
+      <p className="mt-2 break-words text-sm font-semibold">
+        {value}
+      </p>
+
+      {copyable && (
+        <button
+          type="button"
+          onClick={() =>
+            navigator.clipboard.writeText(value)
+          }
+          className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <Copy className="h-3 w-3" />
+          Copy
         </button>
       )}
     </div>

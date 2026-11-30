@@ -1,3 +1,4 @@
+
 import { defineRelations } from "drizzle-orm";
 
 import * as schema from "./index";
@@ -242,13 +243,11 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.inventoryMovements.orderId,
     }),
 
-    // Requires the discountId column on the orders table
     appliedDiscount: r.one.discounts({
       from: r.orders.discountId,
       to: r.discounts.id,
     }),
 
-    // orderId is unique in discountUsages, so an order has at most one usage
     discountUsage: r.one.discountUsages({
       from: r.orders.id,
       to: r.discountUsages.orderId,
@@ -297,9 +296,25 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.orders.id,
     }),
 
+    bankAccount: r.one.bankAccounts({
+      from: r.payments.bankAccountId,
+      to: r.bankAccounts.id,
+    }),
+
     refunds: r.many.refunds({
       from: r.payments.id,
       to: r.refunds.paymentId,
+    }),
+  },
+
+  // =========================================================
+  // BANK ACCOUNTS
+  // =========================================================
+
+  bankAccounts: {
+    payments: r.many.payments({
+      from: r.bankAccounts.id,
+      to: r.payments.bankAccountId,
     }),
   },
 
@@ -386,11 +401,6 @@ export const relations = defineRelations(schema, (r) => ({
   // =========================================================
   // DISCOUNTS
   // =========================================================
-  //
-  // Many-to-many relations use `.through(...)`, so you can query
-  // products / categories / customers directly without touching
-  // the junction tables.
-  // =========================================================
 
   discounts: {
     products: r.many.products({
@@ -430,7 +440,6 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
 
-    // Optional because userId is nullable (guest checkout later)
     user: r.one.users({
       from: r.discountUsages.userId,
       to: r.users.id,

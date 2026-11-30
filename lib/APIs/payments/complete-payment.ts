@@ -1,3 +1,4 @@
+
 import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db/drizzle";
@@ -21,6 +22,7 @@ type CompletePaymentInput = {
   reference: string;
   gatewayResponse?: string | null;
   paidAt?: Date | null;
+  expectedProvider?: "paystack" | "bank_transfer";
 };
 
 // ============================================================
@@ -31,6 +33,7 @@ export async function completeSuccessfulPayment({
   reference,
   gatewayResponse = null,
   paidAt = null,
+  expectedProvider,
 }: CompletePaymentInput) {
   return await db.transaction(async (tx) => {
     // ========================================================
@@ -47,14 +50,25 @@ export async function completeSuccessfulPayment({
     const payment = paymentResult[0];
 
     if (!payment) {
+      throw new ApiError("Payment not found", 404);
+    }
+
+    // ========================================================
+    // 2. VERIFY EXPECTED PAYMENT PROVIDER
+    // ========================================================
+
+    if (
+      expectedProvider &&
+      payment.provider !== expectedProvider
+    ) {
       throw new ApiError(
-        "Payment not found",
-        404,
+        `This is not a ${expectedProvider} payment`,
+        400,
       );
     }
 
     // ========================================================
-    // 2. IDEMPOTENCY
+    // 3. IDEMPOTENCY
     // ========================================================
 
     if (payment.status === "paid") {
@@ -81,7 +95,7 @@ export async function completeSuccessfulPayment({
     }
 
     // ========================================================
-    // 3. DO NOT COMPLETE REFUNDED PAYMENT
+    // 4. DO NOT COMPLETE REFUNDED PAYMENT
     // ========================================================
 
     if (
@@ -95,7 +109,7 @@ export async function completeSuccessfulPayment({
     }
 
     // ========================================================
-    // 4. PAYMENT MUST BE PENDING
+    // 5. PAYMENT MUST BE PENDING
     // ========================================================
 
     if (payment.status !== "pending") {
@@ -106,7 +120,7 @@ export async function completeSuccessfulPayment({
     }
 
     // ========================================================
-    // 5. FIND ORDER
+    // 6. FIND ORDER
     // ========================================================
 
     const orderResult = await tx
@@ -118,14 +132,25 @@ export async function completeSuccessfulPayment({
     const order = orderResult[0];
 
     if (!order) {
+      throw new ApiError("Order not found", 404);
+    }
+
+    // ========================================================
+    // 7. VERIFY BANK TRANSFER ORDER
+    // ========================================================
+
+    if (
+      expectedProvider === "bank_transfer" &&
+      order.paymentMethod !== "bank_transfer"
+    ) {
       throw new ApiError(
-        "Order not found",
-        404,
+        "This order was not placed using bank transfer",
+        400,
       );
     }
 
     // ========================================================
-    // 6. ORDER MUST NOT BE CANCELLED
+    // 8. ORDER MUST NOT BE CANCELLED
     // ========================================================
 
     if (order.status === "cancelled") {
@@ -136,7 +161,7 @@ export async function completeSuccessfulPayment({
     }
 
     // ========================================================
-    // 7. GET ORDER ITEMS
+    // 9. GET ORDER ITEMS
     // ========================================================
 
     const items = await tx
@@ -145,14 +170,11 @@ export async function completeSuccessfulPayment({
       .where(eq(orderItems.orderId, order.id));
 
     if (items.length === 0) {
-      throw new ApiError(
-        "Order has no items",
-        400,
-      );
+      throw new ApiError("Order has no items", 400);
     }
 
     // ========================================================
-    // 8. PROCESS INVENTORY + SALES
+    // 10. PROCESS INVENTORY + SALES
     // ========================================================
 
     for (const item of items) {
@@ -199,10 +221,7 @@ export async function completeSuccessfulPayment({
         })
         .where(
           and(
-            eq(
-              productVariants.id,
-              item.variantId,
-            ),
+            eq(productVariants.id, item.variantId),
 
             sql`
               ${productVariants.stock}
@@ -256,30 +275,23 @@ export async function completeSuccessfulPayment({
         .insert(inventoryMovements)
         .values({
           variantId: item.variantId,
-
           userId: order.userId,
-
           orderId: order.id,
-
           quantityChange: -item.quantity,
-
           reason: "sale",
         });
     }
 
     // ========================================================
-    // 9. UPDATE PAYMENT
+    // 11. UPDATE PAYMENT
     // ========================================================
 
     const paymentUpdateResult = await tx
       .update(payments)
       .set({
         status: "paid",
-
         gatewayResponse,
-
         paidAt: paidAt ?? new Date(),
-
         updatedAt: new Date(),
       })
       .where(eq(payments.id, payment.id))
@@ -288,23 +300,18 @@ export async function completeSuccessfulPayment({
     const updatedPayment = paymentUpdateResult[0];
 
     if (!updatedPayment) {
-      throw new ApiError(
-        "Failed to update payment",
-        500,
-      );
+      throw new ApiError("Failed to update payment", 500);
     }
 
     // ========================================================
-    // 10. UPDATE ORDER
+    // 12. UPDATE ORDER
     // ========================================================
 
     const orderUpdateResult = await tx
       .update(orders)
       .set({
         paymentStatus: "paid",
-
         status: "processing",
-
         updatedAt: new Date(),
       })
       .where(eq(orders.id, order.id))
@@ -313,21 +320,16 @@ export async function completeSuccessfulPayment({
     const updatedOrder = orderUpdateResult[0];
 
     if (!updatedOrder) {
-      throw new ApiError(
-        "Failed to update order",
-        500,
-      );
+      throw new ApiError("Failed to update order", 500);
     }
 
     // ========================================================
-    // 11. RETURN
+    // 13. RETURN
     // ========================================================
 
     return {
       payment: updatedPayment,
-
       order: updatedOrder,
-
       alreadyCompleted: false,
     };
   });

@@ -1,11 +1,13 @@
+
 "use client";
 
 import { useState } from "react";
 
 import { useCart } from "@/lib/query/cart/cart-queries";
-import { useDiscountPreview } from "@/lib/query/discount/discount-hooks"; // NEW
+import { useDiscountPreview } from "@/lib/query/discount/discount-hooks";
 
 import type { PaymentMethod } from "@/lib/query/checkout/checkout-types";
+
 import { CheckoutAddressSection } from "./checkout-address-section";
 import { CheckoutPaymentSection } from "./checkout-payment-section";
 import { CheckoutNotes } from "./checkout-notes";
@@ -15,17 +17,14 @@ import { CheckoutSummary } from "./checkout-summary";
 export function CheckoutForm() {
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("paystack");
+  const [paymentMethod, setPaymentMethod] =
+    useState<PaymentMethod>("bank_transfer");
 
   const [notes, setNotes] = useState("");
 
   // ============================================================
-  // DISCOUNT (NEW)
+  // DISCOUNT
   // ============================================================
-  //
-  // appliedCode = the code the customer clicked "Apply" with.
-  // The preview asks the server if it is valid and how much it saves.
-  // It checks again by itself when the cart subtotal changes.
 
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
 
@@ -36,7 +35,8 @@ export function CheckoutForm() {
   const discountPreview = useDiscountPreview(appliedCode, subtotal);
 
   // Money taken off (0 if there is no valid discount)
-  const discountAmount = discountPreview.data?.data.discountAmount ?? 0;
+  const discountAmount =
+    discountPreview.data?.data.discountAmount ?? 0;
 
   // The message to show if the code is not valid
   const discountError = discountPreview.isError
@@ -46,7 +46,9 @@ export function CheckoutForm() {
     : "";
 
   // Only send the code to checkout if the server said it is valid
-  const validDiscountCode = discountPreview.data ? appliedCode ?? undefined : undefined;
+  const validDiscountCode = discountPreview.data
+    ? appliedCode ?? undefined
+    : undefined;
 
   return (
     <section className="border-b border-border">
@@ -67,7 +69,10 @@ export function CheckoutForm() {
               onPaymentMethodChange={setPaymentMethod}
             />
 
-            <CheckoutNotes notes={notes} onNotesChange={setNotes} />
+            <CheckoutNotes
+              notes={notes}
+              onNotesChange={setNotes}
+            />
 
             <CheckoutSubmitButton
               addressId={selectedAddressId}

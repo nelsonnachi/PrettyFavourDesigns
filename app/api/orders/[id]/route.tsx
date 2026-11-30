@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from "next/server";
 
 import { db } from "@/db/drizzle";
@@ -59,6 +60,12 @@ export async function GET(
             amount: true,
             currency: true,
             status: true,
+
+            // Bank transfer account snapshot
+            bankName: true,
+            accountName: true,
+            accountNumber: true,
+
             paidAt: true,
             createdAt: true,
           },

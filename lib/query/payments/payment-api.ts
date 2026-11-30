@@ -1,8 +1,11 @@
+
 import type {
   AdminPaymentDetailResponse,
   AdminPaymentFilters,
   AdminPaymentsResponse,
+  ConfirmBankTransferResponse,
 } from "./payment-types";
+
 import {
   readApiError,
   readApiResponse,
@@ -24,59 +27,35 @@ export async function getAdminPayments(
   const params = new URLSearchParams();
 
   if (filters.page !== undefined) {
-    params.set(
-      "page",
-      String(filters.page),
-    );
+    params.set("page", String(filters.page));
   }
 
   if (filters.limit !== undefined) {
-    params.set(
-      "limit",
-      String(filters.limit),
-    );
+    params.set("limit", String(filters.limit));
   }
 
   if (filters.search) {
-    params.set(
-      "search",
-      filters.search,
-    );
+    params.set("search", filters.search);
   }
 
   if (filters.status) {
-    params.set(
-      "status",
-      filters.status,
-    );
+    params.set("status", filters.status);
   }
 
   if (filters.provider) {
-    params.set(
-      "provider",
-      filters.provider,
-    );
+    params.set("provider", filters.provider);
   }
 
   if (filters.paymentMethod) {
-    params.set(
-      "paymentMethod",
-      filters.paymentMethod,
-    );
+    params.set("paymentMethod", filters.paymentMethod);
   }
 
   if (filters.sort) {
-    params.set(
-      "sort",
-      filters.sort,
-    );
+    params.set("sort", filters.sort);
   }
 
   if (filters.period !== undefined) {
-    params.set(
-      "period",
-      String(filters.period),
-    );
+    params.set("period", String(filters.period));
   }
 
   const queryString = params.toString();
@@ -95,7 +74,12 @@ export async function getAdminPayments(
   });
 
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Failed to fetch payments"));
+    throw new Error(
+      await readApiError(
+        response,
+        "Failed to fetch payments",
+      ),
+    );
   }
 
   return readApiResponse<AdminPaymentsResponse>(
@@ -124,11 +108,49 @@ export async function getAdminPayment(
   );
 
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Failed to fetch payment"));
+    throw new Error(
+      await readApiError(
+        response,
+        "Failed to fetch payment",
+      ),
+    );
   }
 
   return readApiResponse<AdminPaymentDetailResponse>(
     response,
     "The server returned an invalid payment response.",
+  );
+}
+
+// ============================================================
+// CONFIRM BANK TRANSFER PAYMENT
+// ============================================================
+
+export async function confirmBankTransferPayment(
+  id: string,
+): Promise<ConfirmBankTransferResponse> {
+  const response = await fetch(
+    `${PAYMENTS_API}/${id}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await readApiError(
+        response,
+        "Failed to confirm bank transfer payment",
+      ),
+    );
+  }
+
+  return readApiResponse<ConfirmBankTransferResponse>(
+    response,
+    "The server returned an invalid payment confirmation response.",
   );
 }

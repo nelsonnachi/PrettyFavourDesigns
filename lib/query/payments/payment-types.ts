@@ -1,3 +1,4 @@
+
 // ============================================================
 // PAYMENT STATUS
 // ============================================================
@@ -15,7 +16,8 @@ export type AdminPaymentStatus =
 
 export type AdminPaymentMethod =
   | "paystack"
-  | "cash_on_delivery";
+  | "cash_on_delivery"
+  | "bank_transfer";
 
 // ============================================================
 // PAYMENT SORT
@@ -78,6 +80,15 @@ export interface AdminPayment {
   amount: string;
   currency: string;
   status: AdminPaymentStatus;
+
+  // Bank transfer account snapshot.
+  // Optional because the payments list endpoint
+  // does not currently return these fields.
+  bankAccountId?: string | null;
+  bankName?: string | null;
+  accountName?: string | null;
+  accountNumber?: string | null;
+
   gatewayResponse: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -103,7 +114,6 @@ export interface AdminPaymentPagination {
 
 export interface AdminSalesSummary {
   totalSales: string;
-
   period: AdminSalesPeriod;
 
   dailySales: Array<{
@@ -172,10 +182,7 @@ export interface AdminPaymentRefund {
 export interface AdminPaymentDetail
   extends Omit<AdminPayment, "order"> {
   order: (
-    Omit<
-      AdminPaymentOrder,
-      "user"
-    > & {
+    Omit<AdminPaymentOrder, "user"> & {
       checkoutIdempotencyKey: string;
       userId: string | null;
       notes: string | null;
@@ -197,6 +204,18 @@ export interface AdminPaymentDetail
 export interface AdminPaymentDetailResponse {
   success: boolean;
   data: AdminPaymentDetail;
+}
+
+// ============================================================
+// BANK TRANSFER CONFIRMATION RESPONSE
+// ============================================================
+
+export interface ConfirmBankTransferResponse {
+  success: boolean;
+  message: string;
+  data: {
+    alreadyCompleted: boolean;
+  };
 }
 
 // ============================================================

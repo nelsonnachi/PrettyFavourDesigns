@@ -1,8 +1,13 @@
+
 import { NextRequest } from "next/server";
 
 import { db } from "@/db/drizzle";
+
 import { handleApiError } from "@/lib/APIs/api-errors";
 import { requireAdmin } from "@/lib/APIs/auth";
+
+import { completeSuccessfulPayment } from "@/lib/APIs/payments/complete-payment";
+
 import { adminPaymentIdSchema } from "@/lib/validations/admin-payment";
 
 export const runtime = "nodejs";
@@ -68,6 +73,10 @@ export async function GET(
         amount: true,
         currency: true,
         status: true,
+        bankAccountId: true,
+        bankName: true,
+        accountName: true,
+        accountNumber: true,
         gatewayResponse: true,
         paidAt: true,
         createdAt: true,
@@ -154,6 +163,123 @@ export async function GET(
     return Response.json({
       success: true,
       data: payment,
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+// ============================================================
+// CONFIRM BANK TRANSFER PAYMENT - ADMIN
+// ============================================================
+
+export async function PATCH(
+  _req: NextRequest,
+  {
+    params,
+  }: {
+    params: Promise<{
+      id: string;
+    }>;
+  },
+) {
+  try {
+    // --------------------------------------------------------
+    // 1. ADMIN AUTH
+    // --------------------------------------------------------
+
+    await requireAdmin();
+
+    // --------------------------------------------------------
+    // 2. VALIDATE PAYMENT ID
+    // --------------------------------------------------------
+
+    const { id } = await params;
+
+    const parsed = adminPaymentIdSchema.safeParse({
+      id,
+    });
+
+    if (!parsed.success) {
+      return Response.json(
+        {
+          success: false,
+          message: "Invalid payment ID",
+          errors: parsed.error.flatten(),
+        },
+        {
+          status: 400,
+        },
+      );
+    }
+
+    // --------------------------------------------------------
+    // 3. FIND PAYMENT
+    // --------------------------------------------------------
+
+    const payment = await db.query.payments.findFirst({
+      where: {
+        id: parsed.data.id,
+      },
+
+      columns: {
+        reference: true,
+        provider: true,
+      },
+    });
+
+    if (!payment) {
+      return Response.json(
+        {
+          success: false,
+          message: "Payment not found",
+        },
+        {
+          status: 404,
+        },
+      );
+    }
+
+    // --------------------------------------------------------
+    // 4. ONLY BANK TRANSFERS CAN BE CONFIRMED HERE
+    // --------------------------------------------------------
+
+    if (payment.provider !== "bank_transfer") {
+      return Response.json(
+        {
+          success: false,
+          message:
+            "Only bank transfer payments can be manually confirmed",
+        },
+        {
+          status: 400,
+        },
+      );
+    }
+
+    // --------------------------------------------------------
+    // 5. COMPLETE PAYMENT
+    // --------------------------------------------------------
+
+    const result = await completeSuccessfulPayment({
+      reference: payment.reference,
+      expectedProvider: "bank_transfer",
+      gatewayResponse: "Bank transfer manually confirmed by admin",
+      paidAt: new Date(),
+    });
+
+    // --------------------------------------------------------
+    // 6. RESPONSE
+    // --------------------------------------------------------
+
+    return Response.json({
+      success: true,
+
+      message: result.alreadyCompleted
+        ? "This payment was already confirmed"
+        : "Bank transfer payment confirmed successfully",
+
+      data: result,
     });
   } catch (error) {
     return handleApiError(error);

@@ -1,11 +1,15 @@
+
 "use client";
 
 import {
   keepPreviousData,
+  useMutation,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 
 import {
+  confirmBankTransferPayment,
   getAdminPayment,
   getAdminPayments,
 } from "./payment-api";
@@ -25,14 +29,12 @@ export function useAdminPayments(
   filters: AdminPaymentFilters = {},
 ) {
   return useQuery({
-    queryKey:
-      adminPaymentKeys.list(filters),
+    queryKey: adminPaymentKeys.list(filters),
 
     queryFn: () =>
       getAdminPayments(filters),
 
-    placeholderData:
-      keepPreviousData,
+    placeholderData: keepPreviousData,
 
     staleTime: 30_000,
   });
@@ -46,12 +48,11 @@ export function useAdminSales(
   period: AdminSalesPeriod = 7,
 ) {
   return useQuery({
-    queryKey:
-      adminPaymentKeys.list({
-        page: 1,
-        limit: 1,
-        period,
-      }),
+    queryKey: adminPaymentKeys.list({
+      page: 1,
+      limit: 1,
+      period,
+    }),
 
     queryFn: () =>
       getAdminPayments({
@@ -74,8 +75,7 @@ export function useAdminPayment(
   id: string,
 ) {
   return useQuery({
-    queryKey:
-      adminPaymentKeys.detail(id),
+    queryKey: adminPaymentKeys.detail(id),
 
     queryFn: () =>
       getAdminPayment(id),
@@ -83,5 +83,32 @@ export function useAdminPayment(
     enabled: Boolean(id),
 
     staleTime: 30_000,
+  });
+}
+
+// ============================================================
+// CONFIRM BANK TRANSFER PAYMENT
+// ============================================================
+
+export function useConfirmBankTransferPayment(
+  id: string,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () =>
+      confirmBankTransferPayment(id),
+
+    onSuccess: async () => {
+      // Refresh this payment's detail.
+      await queryClient.invalidateQueries({
+        queryKey: adminPaymentKeys.detail(id),
+      });
+
+      // Refresh payment lists and payment statistics.
+      await queryClient.invalidateQueries({
+        queryKey: adminPaymentKeys.lists(),
+      });
+    },
   });
 }

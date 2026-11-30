@@ -1,6 +1,11 @@
+
 "use client";
 
-import { AdminPaymentMethod, AdminPaymentSort, AdminPaymentStatus } from "@/lib/query/payments/payment-types";
+import {
+  AdminPaymentMethod,
+  AdminPaymentSort,
+  AdminPaymentStatus,
+} from "@/lib/query/payments/payment-types";
 import {
   ArrowDownAZ,
   ArrowDownUp,
@@ -9,8 +14,6 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-
-
 
 interface PaymentsFiltersProps {
   search: string;
@@ -103,21 +106,11 @@ export function PaymentsFilters({
           }
           className="h-10 rounded-lg border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
         >
-          <option value="all">
-            All statuses
-          </option>
-          <option value="pending">
-            Pending
-          </option>
-          <option value="paid">
-            Paid
-          </option>
-          <option value="failed">
-            Failed
-          </option>
-          <option value="refunded">
-            Refunded
-          </option>
+          <option value="all">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="paid">Paid</option>
+          <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
           <option value="partially_refunded">
             Partially refunded
           </option>
@@ -140,6 +133,9 @@ export function PaymentsFilters({
           >
             <option value="all">
               All payment methods
+            </option>
+            <option value="bank_transfer">
+              Bank Transfer
             </option>
             <option value="paystack">
               Paystack
@@ -168,12 +164,8 @@ export function PaymentsFilters({
             }
             className="h-10 w-full appearance-none rounded-lg border bg-background pl-9 pr-8 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
           >
-            <option value="newest">
-              Newest first
-            </option>
-            <option value="oldest">
-              Oldest first
-            </option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
             <option value="amount_desc">
               Highest amount
             </option>

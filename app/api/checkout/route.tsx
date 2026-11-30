@@ -1,6 +1,12 @@
+
 import { NextResponse } from "next/server";
 
-import { and, eq, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  isNull,
+  sql,
+} from "drizzle-orm";
 
 import crypto from "crypto";
 
@@ -17,6 +23,8 @@ import { orderShippingAddresses } from "@/db/schema/order-shipping-addresses";
 import { addresses } from "@/db/schema/addresses";
 
 import { payments } from "@/db/schema/payments";
+
+import { bankAccounts } from "@/db/schema/bank-accounts";
 
 import { requireUser } from "@/lib/APIs/auth";
 
@@ -40,6 +48,11 @@ type DbError = {
   code?: string;
 };
 
+type CheckoutPaymentMethod =
+  | "paystack"
+  | "cash_on_delivery"
+  | "bank_transfer";
+
 // ============================================================
 // HELPERS
 // ============================================================
@@ -53,10 +66,15 @@ function createOrderNumber() {
 }
 
 function createPaymentReference(
-  paymentMethod: "paystack" | "cash_on_delivery",
+  paymentMethod: CheckoutPaymentMethod,
   orderNumber: string,
 ) {
-  const prefix = paymentMethod === "paystack" ? "SHOPPFD" : "COD";
+  const prefix =
+    paymentMethod === "paystack"
+      ? "SHOPPFD"
+      : paymentMethod === "cash_on_delivery"
+        ? "COD"
+        : "BANK";
 
   return `${prefix}-${orderNumber}-${crypto
     .randomUUID()
@@ -71,6 +89,32 @@ function createPaymentReference(
 
 function round2(amount: number) {
   return Math.round(amount * 100) / 100;
+}
+
+// ============================================================
+// PAYMENT RESPONSE HELPER
+// ============================================================
+
+function formatPaymentResponse(payment: typeof payments.$inferSelect) {
+  return {
+    id: payment.id,
+
+    provider: payment.provider,
+
+    reference: payment.reference,
+
+    amount: payment.amount,
+
+    currency: payment.currency,
+
+    status: payment.status,
+
+    bankName: payment.bankName,
+
+    accountName: payment.accountName,
+
+    accountNumber: payment.accountNumber,
+  };
 }
 
 // ============================================================
@@ -132,13 +176,7 @@ export async function POST(request: Request) {
           order: existingOrder,
 
           payment: existingPayment
-            ? {
-                id: existingPayment.id,
-                reference: existingPayment.reference,
-                amount: existingPayment.amount,
-                currency: existingPayment.currency,
-                status: existingPayment.status,
-              }
+            ? formatPaymentResponse(existingPayment)
             : null,
 
           alreadyCreated: true,
@@ -237,13 +275,43 @@ export async function POST(request: Request) {
         }
 
         // ==================================================
-        // 6D. VALIDATE CART + CALCULATE SUBTOTAL
+        // 6D. GET ACTIVE, NON-ARCHIVED BANK ACCOUNT
+        // ==================================================
+        //
+        // Only an active account that has not been archived
+        // can be used for a new bank-transfer checkout.
+        //
+        // We save a snapshot on the payment so that changing
+        // the store's active bank account later does not
+        // change the account details for existing orders.
+        //
+
+        const activeBankAccountResult = await tx
+          .select()
+          .from(bankAccounts)
+          .where(
+            and(
+              eq(bankAccounts.isActive, true),
+              isNull(bankAccounts.deletedAt),
+            ),
+          )
+          .limit(1);
+
+        const activeBankAccount = activeBankAccountResult[0];
+
+        if (!activeBankAccount) {
+          throw new ApiError(
+            "Bank transfer is currently unavailable. Please contact the store.",
+            400,
+          );
+        }
+
+        // ==================================================
+        // 6E. VALIDATE CART + CALCULATE SUBTOTAL
         // ==================================================
 
         let subtotal = 0;
 
-        // These are the exact items that the discount engine
-        // will use for the server-side discount calculation.
         const discountItems: DiscountItem[] = [];
 
         for (const item of cartWithItems.items) {
@@ -252,7 +320,10 @@ export async function POST(request: Request) {
           // ------------------------------------------------
 
           if (!item.product) {
-            throw new ApiError("A product in your cart no longer exists", 400);
+            throw new ApiError(
+              "A product in your cart no longer exists",
+              400,
+            );
           }
 
           const product = item.product;
@@ -262,7 +333,10 @@ export async function POST(request: Request) {
           // ------------------------------------------------
 
           if (product.status !== "active") {
-            throw new ApiError(`"${product.name}" is no longer available`, 400);
+            throw new ApiError(
+              `"${product.name}" is no longer available`,
+              400,
+            );
           }
 
           // ------------------------------------------------
@@ -270,7 +344,10 @@ export async function POST(request: Request) {
           // ------------------------------------------------
 
           if (product.deletedAt) {
-            throw new ApiError(`"${product.name}" is no longer available`, 400);
+            throw new ApiError(
+              `"${product.name}" is no longer available`,
+              400,
+            );
           }
 
           // ------------------------------------------------
@@ -291,7 +368,10 @@ export async function POST(request: Request) {
           // ------------------------------------------------
 
           if (variant.productId !== product.id) {
-            throw new ApiError(`Invalid variant for "${product.name}"`, 400);
+            throw new ApiError(
+              `Invalid variant for "${product.name}"`,
+              400,
+            );
           }
 
           // ------------------------------------------------
@@ -323,7 +403,10 @@ export async function POST(request: Request) {
           // ------------------------------------------------
 
           if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-            throw new ApiError(`Invalid quantity for "${product.name}"`, 400);
+            throw new ApiError(
+              `Invalid quantity for "${product.name}"`,
+              400,
+            );
           }
 
           // ------------------------------------------------
@@ -333,7 +416,10 @@ export async function POST(request: Request) {
           const price = Number(product.price);
 
           if (!Number.isFinite(price) || price < 0) {
-            throw new ApiError(`Invalid price for "${product.name}"`, 500);
+            throw new ApiError(
+              `Invalid price for "${product.name}"`,
+              500,
+            );
           }
 
           // ------------------------------------------------
@@ -345,10 +431,6 @@ export async function POST(request: Request) {
           // ------------------------------------------------
           // DISCOUNT ITEM
           // ------------------------------------------------
-          //
-          // We use the exact same product/category/price/
-          // quantity information that the discount preview uses.
-          //
 
           discountItems.push({
             productId: product.id,
@@ -361,20 +443,8 @@ export async function POST(request: Request) {
         subtotal = round2(subtotal);
 
         // ==================================================
-        // 6E. CALCULATE DISCOUNT ON THE SERVER
+        // 6F. CALCULATE DISCOUNT ON THE SERVER
         // ==================================================
-        //
-        // IMPORTANT:
-        //
-        // We NEVER trust the discount amount from the frontend.
-        //
-        // The frontend only sends:
-        //
-        //     discountCode: "SAVE10"
-        //
-        // The server checks the actual discount again using
-        // the actual cart contents.
-        //
 
         let discountAmount = 0;
 
@@ -395,19 +465,21 @@ export async function POST(request: Request) {
         discountAmount = round2(discountAmount);
 
         // ==================================================
-        // 6F. CALCULATE FINAL TOTAL
+        // 6G. CALCULATE FINAL TOTAL
         // ==================================================
 
         const shippingFee = 0;
 
-        const total = round2(subtotal + shippingFee - discountAmount);
+        const total = round2(
+          subtotal + shippingFee - discountAmount,
+        );
 
         if (!Number.isFinite(total) || total <= 0) {
           throw new ApiError("Invalid checkout total", 400);
         }
 
         // ==================================================
-        // 6G. CREATE IDENTIFIERS
+        // 6H. CREATE IDENTIFIERS
         // ==================================================
 
         const orderNumber = createOrderNumber();
@@ -418,7 +490,7 @@ export async function POST(request: Request) {
         );
 
         // ==================================================
-        // 6H. CREATE ORDER
+        // 6I. CREATE ORDER
         // ==================================================
 
         const orderResult = await tx
@@ -440,10 +512,8 @@ export async function POST(request: Request) {
 
             shippingFee: shippingFee.toFixed(2),
 
-            // THIS IS NOW THE REAL SERVER-CALCULATED DISCOUNT
             discount: discountAmount.toFixed(2),
 
-            // THIS IS THE DISCOUNTED TOTAL
             total: total.toFixed(2),
 
             notes: data.notes ?? null,
@@ -461,14 +531,12 @@ export async function POST(request: Request) {
         }
 
         // ==================================================
-        // 6I. CREATE PAYMENT
+        // 6J. CREATE BANK TRANSFER PAYMENT
         // ==================================================
         //
-        // IMPORTANT:
+        // Save the bank account details as a snapshot.
         //
-        // payment.amount is the FINAL DISCOUNTED TOTAL.
-        //
-        // Paystack/payment processing must use this amount.
+        // Payment amount is the final discounted total.
         //
 
         const paymentResult = await tx
@@ -476,14 +544,18 @@ export async function POST(request: Request) {
           .values({
             orderId: createdOrder.id,
 
-            provider:
-              data.paymentMethod === "paystack"
-                ? "paystack"
-                : "cash_on_delivery",
+            bankAccountId: activeBankAccount.id,
+
+            bankName: activeBankAccount.bankName,
+
+            accountName: activeBankAccount.accountName,
+
+            accountNumber: activeBankAccount.accountNumber,
+
+            provider: "bank_transfer",
 
             reference: paymentReference,
 
-            // FINAL DISCOUNTED AMOUNT
             amount: total.toFixed(2),
 
             currency: "NGN",
@@ -503,14 +575,8 @@ export async function POST(request: Request) {
         }
 
         // ==================================================
-        // 6J. RECORD DISCOUNT USAGE
+        // 6K. RECORD DISCOUNT USAGE
         // ==================================================
-        //
-        // This happens inside the SAME transaction.
-        //
-        // If recording the usage fails, the order and payment
-        // are rolled back too.
-        //
 
         if (discountId) {
           await recordDiscountUsage(tx, {
@@ -525,7 +591,7 @@ export async function POST(request: Request) {
         }
 
         // ==================================================
-        // 6K. CREATE SHIPPING SNAPSHOT
+        // 6L. CREATE SHIPPING SNAPSHOT
         // ==================================================
 
         await tx.insert(orderShippingAddresses).values({
@@ -553,7 +619,7 @@ export async function POST(request: Request) {
         });
 
         // ==================================================
-        // 6L. CREATE ORDER ITEMS + RESERVE STOCK
+        // 6M. CREATE ORDER ITEMS + RESERVE STOCK
         // ==================================================
 
         for (const item of cartWithItems.items) {
@@ -580,7 +646,9 @@ export async function POST(request: Request) {
 
           const itemTotal = price * quantity;
 
-          const primaryImage = product.images.find((image) => image.isPrimary);
+          const primaryImage = product.images.find(
+            (image) => image.isPrimary,
+          );
 
           // ----------------------------------------------
           // CREATE ORDER ITEM
@@ -605,10 +673,8 @@ export async function POST(request: Request) {
 
             quantity,
 
-            // Original product price
             unitPrice: price.toFixed(2),
 
-            // Original item total
             totalPrice: itemTotal.toFixed(2),
 
             createdAt: now,
@@ -651,13 +717,15 @@ export async function POST(request: Request) {
         }
 
         // ==================================================
-        // 6M. CLEAR CART
+        // 6N. CLEAR CART
         // ==================================================
 
-        await tx.delete(cartItems).where(eq(cartItems.cartId, lockedCart.id));
+        await tx
+          .delete(cartItems)
+          .where(eq(cartItems.cartId, lockedCart.id));
 
         // ==================================================
-        // 6N. RETURN CREATED RECORDS
+        // 6O. RETURN CREATED RECORDS
         // ==================================================
 
         return {
@@ -688,18 +756,9 @@ export async function POST(request: Request) {
           data: {
             order: checkoutResult.order,
 
-            payment: {
-              id: checkoutResult.payment.id,
-
-              reference: checkoutResult.payment.reference,
-
-              // FINAL DISCOUNTED PAYMENT AMOUNT
-              amount: checkoutResult.payment.amount,
-
-              currency: checkoutResult.payment.currency,
-
-              status: checkoutResult.payment.status,
-            },
+            payment: formatPaymentResponse(
+              checkoutResult.payment,
+            ),
 
             discount: checkoutResult.discount,
 
@@ -750,17 +809,7 @@ export async function POST(request: Request) {
               order: existingOrder,
 
               payment: existingPayment
-                ? {
-                    id: existingPayment.id,
-
-                    reference: existingPayment.reference,
-
-                    amount: existingPayment.amount,
-
-                    currency: existingPayment.currency,
-
-                    status: existingPayment.status,
-                  }
+                ? formatPaymentResponse(existingPayment)
                 : null,
 
               alreadyCreated: true,

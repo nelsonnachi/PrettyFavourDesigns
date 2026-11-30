@@ -1,7 +1,10 @@
+
 import type { LucideIcon } from "lucide-react";
 
 import {
+  BadgePercent,
   Boxes,
+  Building2,
   ChartNoAxesCombined,
   LayoutDashboard,
   MessageSquare,
@@ -12,7 +15,6 @@ import {
   Tags,
   Truck,
   Users,
-  BadgePercent,
 } from "lucide-react";
 
 export interface AdminNavItem {
@@ -68,6 +70,12 @@ export const adminNavigation: AdminNavItem[] = [
     label: "Discounts",
     href: "/admin/discounts",
     icon: BadgePercent,
+  },
+
+  {
+    label: "Bank Accounts",
+    href: "/admin/bank-accounts",
+    icon: Building2,
   },
 
   {

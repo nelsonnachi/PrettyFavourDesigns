@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -5,7 +6,6 @@ import {
   ArrowUpRight,
   MoreHorizontal,
 } from "lucide-react";
-
 
 import { PaymentMethodBadge } from "./payment-method-badge";
 import { PaymentStatusBadge } from "./payment-status-badge";
@@ -58,6 +58,17 @@ function getCustomerName(
   return name || user.email;
 }
 
+function getProviderLabel(provider: string) {
+  switch (provider) {
+    case "bank_transfer":
+      return "Bank Transfer";
+    case "paystack":
+      return "Paystack";
+    default:
+      return provider;
+  }
+}
+
 export function PaymentsTableRow({
   payment,
 }: PaymentsTableRowProps) {
@@ -76,7 +87,7 @@ export function PaymentsTableRow({
           </Link>
 
           <p className="mt-1 text-xs text-muted-foreground">
-            {payment.provider}
+            {getProviderLabel(payment.provider)}
           </p>
         </div>
       </td>
@@ -116,9 +127,7 @@ export function PaymentsTableRow({
       <td className="px-4 py-4">
         {payment.order?.paymentMethod ? (
           <PaymentMethodBadge
-            method={
-              payment.order.paymentMethod
-            }
+            method={payment.order.paymentMethod}
           />
         ) : (
           <span className="text-muted-foreground">

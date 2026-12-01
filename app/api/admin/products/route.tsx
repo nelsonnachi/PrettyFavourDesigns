@@ -41,6 +41,36 @@ interface UploadedImage {
   publicId: string;
 }
 
+function getUniqueConstraintMessage(error: unknown): string | null {
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !("code" in error) ||
+    error.code !== "23505"
+  ) {
+    return null;
+  }
+
+  const constraint =
+    "constraint" in error && typeof error.constraint === "string"
+      ? error.constraint
+      : "";
+
+  if (constraint.includes("products_slug")) {
+    return "A product with this slug already exists. Please choose another slug.";
+  }
+
+  if (constraint.includes("product_variants_sku")) {
+    return "A product variant with this SKU already exists. Please use a unique variant SKU.";
+  }
+
+  if (constraint.includes("products_sku")) {
+    return "A product with this SKU already exists. Please choose another SKU.";
+  }
+
+  return "A product slug or SKU is already in use. Please use unique values.";
+}
+
 // ============================================================
 // IMAGE VALIDATION
 // ============================================================
@@ -624,6 +654,13 @@ export async function POST(req: NextRequest) {
         );
       }
     });
+
+    const uniqueConstraintMessage =
+      getUniqueConstraintMessage(error);
+
+    if (uniqueConstraintMessage) {
+      return handleApiError(new ApiError(uniqueConstraintMessage, 409));
+    }
 
     return handleApiError(error);
   }

@@ -243,6 +243,23 @@ export const createProductSchema = productBaseSchema
 
       path: ["variants"],
     }
+  )
+
+  // ==========================================================
+  // UNIQUE VARIANT SKUS
+  // ==========================================================
+
+  .refine(
+    (data) => {
+      const variantSkus = data.variants.map((variant) => variant.sku);
+
+      return new Set(variantSkus).size === variantSkus.length;
+    },
+    {
+      message: "Each product variant must have a unique SKU",
+
+      path: ["variants"],
+    }
   );
 
 // ============================================================

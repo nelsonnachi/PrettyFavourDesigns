@@ -4,8 +4,6 @@ import Image from "next/image";
 
 import { useCart } from "@/lib/query/cart/cart-queries";
 
-import { CheckoutDiscountCode } from "./checkout-discount-code";
-
 function formatNaira(value: string | number) {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -17,19 +15,11 @@ function formatNaira(value: string | number) {
 type CheckoutSummaryProps = {
   appliedCode: string | null;
   discountAmount: number;
-  isCheckingDiscount: boolean;
-  discountError: string;
-  onApplyCode: (code: string) => void;
-  onRemoveCode: () => void;
 };
 
 export function CheckoutSummary({
   appliedCode,
   discountAmount,
-  isCheckingDiscount,
-  discountError,
-  onApplyCode,
-  onRemoveCode,
 }: CheckoutSummaryProps) {
   const { data, isLoading } = useCart();
 
@@ -178,20 +168,6 @@ export function CheckoutSummary({
       </div>
 
       {/* ================================================== */}
-      {/* DISCOUNT CODE */}
-      {/* ================================================== */}
-
-      <div className="mt-7 min-w-0 border-t border-border pt-5">
-        <CheckoutDiscountCode
-          appliedCode={appliedCode}
-          isChecking={isCheckingDiscount}
-          errorMessage={discountError}
-          onApply={onApplyCode}
-          onRemove={onRemoveCode}
-        />
-      </div>
-
-      {/* ================================================== */}
       {/* TOTALS */}
       {/* ================================================== */}
 
@@ -213,8 +189,7 @@ export function CheckoutSummary({
         {discountAmount > 0 && (
           <div className="mt-3 flex min-w-0 items-start justify-between gap-4 text-sm">
             <span className="min-w-0 break-words text-muted-foreground">
-              Discount
-              {appliedCode ? ` (${appliedCode})` : ""}
+              Discount{appliedCode ? ` (${appliedCode})` : ""}
             </span>
 
             <span className="shrink-0 font-medium text-green-600">

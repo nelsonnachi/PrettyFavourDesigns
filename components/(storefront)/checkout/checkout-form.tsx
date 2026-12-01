@@ -9,8 +9,9 @@ import { useDiscountPreview } from "@/lib/query/discount/discount-hooks";
 import type { PaymentMethod } from "@/lib/query/checkout/checkout-types";
 
 import { CheckoutAddressSection } from "./checkout-address-section";
-import { CheckoutPaymentSection } from "./checkout-payment-section";
+import { CheckoutDiscountCode } from "./checkout-discount-code";
 import { CheckoutNotes } from "./checkout-notes";
+import { CheckoutPaymentSection } from "./checkout-payment-section";
 import { CheckoutSubmitButton } from "./checkout-submit-button";
 import { CheckoutSummary } from "./checkout-summary";
 
@@ -64,6 +65,14 @@ export function CheckoutForm() {
               onSelectAddress={setSelectedAddressId}
             />
 
+            <CheckoutDiscountCode
+              appliedCode={appliedCode}
+              isChecking={discountPreview.isFetching}
+              errorMessage={discountError}
+              onApply={setAppliedCode}
+              onRemove={() => setAppliedCode(null)}
+            />
+
             <CheckoutPaymentSection
               paymentMethod={paymentMethod}
               onPaymentMethodChange={setPaymentMethod}
@@ -91,10 +100,6 @@ export function CheckoutForm() {
             <CheckoutSummary
               appliedCode={appliedCode}
               discountAmount={discountAmount}
-              isCheckingDiscount={discountPreview.isFetching}
-              discountError={discountError}
-              onApplyCode={setAppliedCode}
-              onRemoveCode={() => setAppliedCode(null)}
             />
           </aside>
         </div>

@@ -1,10 +1,10 @@
 // lib/APIs/cart.ts
 
 import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db/drizzle";
-import { carts } from "@/db/schema/carts";
+import { carts, cartItems } from "@/db/schema/carts";
 import { requireUser } from "@/lib/APIs/auth";
 import { ApiError } from "@/lib/APIs/api-errors";
 
@@ -47,44 +47,48 @@ export async function getOrCreateCart() {
   // ==========================================================
 
   if (user) {
+    const guestSessionId = cookieStore.get(
+      GUEST_CART_COOKIE,
+    )?.value;
+
     // Find existing user cart
-    const existingCart = await db.query.carts.findFirst({
+    let userCart = await db.query.carts.findFirst({
       where: {
         userId: user.id,
       },
     });
 
-    if (existingCart) {
-      return {
-        cart: existingCart,
-        user,
-        isGuest: false,
-        sessionId: null,
-      };
+    if (!userCart) {
+      const [createdCart] = await db
+        .insert(carts)
+        .values({
+          userId: user.id,
+        })
+        .onConflictDoNothing({
+          target: carts.userId,
+        })
+        .returning();
+
+      userCart =
+        createdCart ??
+        (await db.query.carts.findFirst({
+          where: {
+            userId: user.id,
+          },
+        }));
     }
 
-    // --------------------------------------------------------
-    // No cart yet → create one
-    // --------------------------------------------------------
+    if (!userCart) {
+      throw new ApiError("Failed to create cart", 500);
+    }
 
-    const result = await db
-      .insert(carts)
-      .values({
-        userId: user.id,
-      })
-      .returning();
-
-    const newCart = result[0];
-
-    if (!newCart) {
-      throw new ApiError(
-        "Failed to create cart",
-        500,
-      );
+    if (guestSessionId) {
+      await mergeGuestCart(userCart.id, guestSessionId);
+      cookieStore.delete(GUEST_CART_COOKIE);
     }
 
     return {
-      cart: newCart,
+      cart: userCart,
       user,
       isGuest: false,
       sessionId: null,
@@ -165,6 +169,86 @@ export async function getOrCreateCart() {
     isGuest: true,
     sessionId,
   };
+}
+
+async function mergeGuestCart(
+  userCartId: string,
+  guestSessionId: string,
+) {
+  await db.transaction(async (tx) => {
+    const [userCart] = await tx
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.id, userCartId))
+      .for("update");
+
+    if (!userCart) {
+      throw new ApiError("Cart not found", 404);
+    }
+
+    const [guestCart] = await tx
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.sessionId, guestSessionId))
+      .for("update");
+
+    if (!guestCart || guestCart.id === userCart.id) {
+      return;
+    }
+
+    const guestItems = await tx
+      .select()
+      .from(cartItems)
+      .where(eq(cartItems.cartId, guestCart.id))
+      .for("update");
+
+    for (const guestItem of guestItems) {
+      const [userItem] = await tx
+        .select({
+          id: cartItems.id,
+          quantity: cartItems.quantity,
+        })
+        .from(cartItems)
+        .where(
+          and(
+            eq(cartItems.cartId, userCart.id),
+            eq(cartItems.variantId, guestItem.variantId),
+          ),
+        )
+        .for("update");
+
+      if (userItem) {
+        await tx
+          .update(cartItems)
+          .set({
+            quantity: userItem.quantity + guestItem.quantity,
+            updatedAt: new Date(),
+          })
+          .where(eq(cartItems.id, userItem.id));
+
+        await tx
+          .delete(cartItems)
+          .where(eq(cartItems.id, guestItem.id));
+      } else {
+        await tx
+          .update(cartItems)
+          .set({
+            cartId: userCart.id,
+            updatedAt: new Date(),
+          })
+          .where(eq(cartItems.id, guestItem.id));
+      }
+    }
+
+    await tx
+      .delete(carts)
+      .where(eq(carts.id, guestCart.id));
+
+    await tx
+      .update(carts)
+      .set({ updatedAt: new Date() })
+      .where(eq(carts.id, userCart.id));
+  });
 }
 
 // ============================================================

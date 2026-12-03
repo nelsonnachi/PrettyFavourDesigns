@@ -35,12 +35,12 @@ const footerLinks = [
 const socialLinks = [
   {
     label: "Instagram",
-    href: "#",
+    href: "https://www.instagram.com/pretty_favourdesigns?dmpr=bzVkZ2gybDZtYTZs&utm_source=qr",
     icon: FaInstagram,
   },
   {
     label: "Facebook",
-    href: "#",
+    href: "https://www.facebook.com/share/1JM4mmE4Ws/?mibextid=wwXIfr",
     icon: FaFacebookF,
   },
   {
@@ -50,7 +50,7 @@ const socialLinks = [
   },
   {
     label: "TikTok",
-    href: "#",
+    href: "https://www.tiktok.com/@prettyfavourdesigns?_r=1&_t=ZS-9BtnYSlVtum",
     icon: FaTiktok,
   },
 ];

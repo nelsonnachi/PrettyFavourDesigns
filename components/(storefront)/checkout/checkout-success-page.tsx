@@ -190,7 +190,7 @@ export function CheckoutSuccessPage({
   // WHATSAPP PAYMENT MESSAGE
   // ==========================================================
 
-  const whatsappNumber = "2349121513122";
+  const whatsappNumber = "2348178468956";
 
   const amountToPay = payment?.amount ?? order.total;
 

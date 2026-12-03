@@ -56,7 +56,7 @@ export function AdminMobileNav({ open, onClose }: AdminMobileNavProps) {
             </div>
 
             <div className="-mt-1 text-center text-[7px] font-medium tracking-[0.35em] text-muted-foreground">
-              BAGS · AFRICA
+              BAGS · AESTHETICS
             </div>
           </Link>
 

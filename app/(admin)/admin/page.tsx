@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-7">
       <section>
         <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">
-          Good morning, Admin
+          Welcome Back, Admin
         </h1>
 
         <p className="mt-1 text-sm text-muted-foreground">

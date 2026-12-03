@@ -260,7 +260,7 @@ export function GetInTouch() {
                       href="mailto:hello@shoppfd.com"
                       className="mt-2 block text-sm font-medium text-[#211b17] transition-colors hover:text-accent"
                     >
-                      hello@shoppfd.com
+                      prettyfavourdesigns@gmail.com
                     </a>
                   </div>
                 </motion.div>

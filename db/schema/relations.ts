@@ -135,6 +135,19 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.products.id,
       to: r.wishlistItems.productId,
     }),
+
+    homepageCollectionItems: r.many.homepageCollectionItems({
+      from: r.products.id,
+      to: r.homepageCollectionItems.productId,
+    }),
+  },
+
+  homepageCollectionItems: {
+    product: r.one.products({
+      from: r.homepageCollectionItems.productId,
+      to: r.products.id,
+      optional: false,
+    }),
   },
 
   // =========================================================

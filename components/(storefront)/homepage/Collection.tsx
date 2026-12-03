@@ -5,15 +5,11 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { ProductCard } from "../products/product-card";
-import { useProducts } from "@/lib/query/products/product-queries";
+import { useHomepageCollection } from "@/lib/query/homepage-collection/homepage-collection-queries";
 import { ProductCardSkeleton } from "../products/product-card-skeleton";
 
 export function OurCollection() {
-  const { data, isLoading, isError } = useProducts({
-    isFeatured: true,
-    limit: 4,
-    sort: "newest",
-  });
+  const { data, isLoading, isError } = useHomepageCollection();
 
   const products = data?.data ?? [];
 

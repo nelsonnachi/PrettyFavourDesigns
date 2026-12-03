@@ -7,6 +7,7 @@ import {
   Building2,
   ChartNoAxesCombined,
   LayoutDashboard,
+  Images,
   MessageSquare,
   Package,
   Palette,
@@ -40,6 +41,12 @@ export const adminNavigation: AdminNavItem[] = [
     label: "Products",
     href: "/admin/products",
     icon: Package,
+  },
+
+  {
+    label: "Homepage Collection",
+    href: "/admin/homepage-collection",
+    icon: Images,
   },
 
   {

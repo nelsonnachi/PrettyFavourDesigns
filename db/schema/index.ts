@@ -8,6 +8,8 @@ export * from "./colors";
 
 export * from "./products";
 
+export * from "./homepage-collection";
+
 export * from "./carts";
 
 export * from "./addresses";

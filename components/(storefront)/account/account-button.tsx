@@ -1,6 +1,7 @@
 "use client";
 
-import { Show, SignInButton, UserButton } from "@clerk/nextjs";
+import { Show, UserButton } from "@clerk/nextjs";
+import Link from "next/link";
 import { ClipboardList, LayoutDashboard, UserRound } from "lucide-react";
 
 interface AccountButtonProps {
@@ -11,15 +12,13 @@ export function AccountButton({ isAdmin }: AccountButtonProps) {
   return (
     <>
       <Show when="signed-out">
-        <SignInButton mode="modal">
-          <button
-            type="button"
-            aria-label="Sign in"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#211b17] transition-colors hover:bg-[#eee6da] hover:text-[#e85d22]"
-          >
-            <UserRound className="size-[17px]" strokeWidth={1.6} />
-          </button>
-        </SignInButton>
+        <Link
+          href="/sign-in"
+          aria-label="Sign in"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-[#211b17] transition-colors hover:bg-[#eee6da] hover:text-[#e85d22]"
+        >
+          <UserRound className="size-[17px]" strokeWidth={1.6} />
+        </Link>
       </Show>
 
       <Show when="signed-in">

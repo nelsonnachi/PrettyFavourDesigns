@@ -48,6 +48,30 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.users.id,
       to: r.discountUsages.userId,
     }),
+
+    sessions: r.many.sessions({
+      from: r.users.id,
+      to: r.sessions.userId,
+    }),
+
+    authTokens: r.many.authTokens({
+      from: r.users.id,
+      to: r.authTokens.userId,
+    }),
+  },
+
+  sessions: {
+    user: r.one.users({
+      from: r.sessions.userId,
+      to: r.users.id,
+    }),
+  },
+
+  authTokens: {
+    user: r.one.users({
+      from: r.authTokens.userId,
+      to: r.users.id,
+    }),
   },
 
   // =========================================================

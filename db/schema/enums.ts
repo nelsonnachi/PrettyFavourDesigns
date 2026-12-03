@@ -1,17 +1,24 @@
 import { pgEnum } from "drizzle-orm/pg-core";
 
-// ============================================================
-// USERS
-// ============================================================
+// User roles
+export const userRoleEnum = pgEnum("user_role", [
+  "customer",
+  "admin",
+  "super_admin",
+]);
 
-export const userRoleEnum = pgEnum(
-  "user_role",
-  [
-    "customer",
-    "admin",
-    "super_admin",
-  ],
-);
+// User account status
+export const userStatusEnum = pgEnum("user_status", [
+  "active",
+  "inactive",
+  "suspended",
+]);
+
+// Authentication token types
+export const authTokenTypeEnum = pgEnum("auth_token_type", [
+  "email_verification",
+  "password_reset",
+]);
 
 // ============================================================
 // PRODUCTS

@@ -47,6 +47,33 @@ To check payments more frequently, use a Vercel plan that allows frequent
 cron schedules and change the schedule in `vercel.json` (for example,
 `*/10 * * * *` to run every 10 minutes).
 
+## Backend authentication
+
+The backend uses database-backed sessions and Argon2id password hashes. Before
+deploying the schema changes, review and run `npm run db:migrate`. Existing
+Clerk user records are preserved; their old ban state becomes `suspended`, and
+they must use password reset to set a custom-auth password.
+
+Password reset email requires SMTP configuration: `SMTP_HOST`, `SMTP_PORT`,
+and `SMTP_FROM`. Set `SMTP_USER` and `SMTP_PASSWORD` together when the server
+requires authentication. `SMTP_SECURE=true` enables TLS explicitly; port 465
+also enables it automatically. Set `APP_URL` for reset links, or use the
+existing `NEXT_PUBLIC_APP_URL`.
+
+To give an account administrator access, register the account (or identify an
+existing account) and set its role from a trusted database session after the
+auth migration:
+
+```sql
+UPDATE users
+SET role = 'super_admin'
+WHERE lower(email) = lower('admin@example.com');
+```
+
+The administrator then signs in at `/login` with that account and opens
+`/admin`. Only `admin` and `super_admin` accounts can enter the admin panel;
+`super_admin` is required for changing user roles or deleting accounts.
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

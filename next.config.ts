@@ -11,11 +11,6 @@ const nextConfig: NextConfig = {
         hostname: "res.cloudinary.com",
       },
 
-      // Clerk user profile images
-      {
-        protocol: "https",
-        hostname: "img.clerk.com",
-      },
     ],
   },
 

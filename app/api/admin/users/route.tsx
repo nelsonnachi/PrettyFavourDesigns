@@ -3,10 +3,10 @@ import { NextRequest } from "next/server";
 import { and, eq, ilike, or, type SQL } from "drizzle-orm";
 import { db } from "@/db/drizzle";
 import { users } from "@/db/schema/users";
-import { requireAdmin, requireSuperAdmin } from "@/lib/APIs/auth";
+import { requireAdmin } from "@/lib/APIs/auth";
 
 import { ApiError } from "@/lib/APIs/api-errors";
-import { adminUsersQuerySchema, createUserSchema } from "@/lib/validations";
+import { adminUsersQuerySchema } from "@/lib/validations";
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,8 +22,10 @@ export async function GET(request: NextRequest) {
     // WHERE (RQB v2 object syntax) -> used by findMany
     // ----------------------------------------------------------
     const where = {
-      ...(query.status === "active" && { isBanned: false }),
-      ...(query.status === "banned" && { isBanned: true }),
+      ...(query.status === "active" && { status: "active" as const }),
+      ...(query.status === "banned" && { status: "suspended" as const }),
+      ...(query.status === "inactive" && { status: "inactive" as const }),
+      ...(query.status === "suspended" && { status: "suspended" as const }),
       ...(query.role !== "all" && { role: query.role }),
       ...(search && {
         OR: [
@@ -40,8 +42,11 @@ export async function GET(request: NextRequest) {
     // ----------------------------------------------------------
     const conditions: (SQL | undefined)[] = [];
 
-    if (query.status === "active") conditions.push(eq(users.isBanned, false));
-    if (query.status === "banned") conditions.push(eq(users.isBanned, true));
+    if (query.status === "active") conditions.push(eq(users.status, "active"));
+    if (query.status === "banned" || query.status === "suspended") {
+      conditions.push(eq(users.status, "suspended"));
+    }
+    if (query.status === "inactive") conditions.push(eq(users.status, "inactive"));
     if (query.role !== "all") conditions.push(eq(users.role, query.role));
     if (search) {
       conditions.push(
@@ -74,13 +79,11 @@ export async function GET(request: NextRequest) {
         where,
         columns: {
           id: true,
-          clerkId: true,
           email: true,
           firstName: true,
           lastName: true,
-          imageUrl: true,
           phone: true,
-          isBanned: true,
+          status: true,
           role: true,
           createdAt: true,
           updatedAt: true,
@@ -97,7 +100,11 @@ export async function GET(request: NextRequest) {
 
     return Response.json({
       success: true,
-      data,
+      data: data.map((user) => ({
+        ...user,
+        imageUrl: null,
+        isBanned: user.status === "suspended",
+      })),
       pagination: {
         page: query.page,
         limit: query.limit,

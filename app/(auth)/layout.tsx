@@ -56,26 +56,7 @@ const AuthLayout = ({
       <div className="relative z-10 flex min-h-screen items-center justify-center px-4 pb-10 pt-32 sm:px-8 sm:pb-12 sm:pt-36">
         <div className="w-full max-w-[430px]">
           {/* ==================================================
-              INTRO
-          ================================================== */}
-
-          <div className="mb-7 text-center sm:mb-8">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#e85d22] sm:tracking-[0.28em]">
-              Welcome to SHOPPFD
-            </p>
-
-            <h1 className="mt-3 font-serif text-[2.25rem] font-medium leading-tight tracking-[-0.04em] text-[#211b17] sm:text-5xl">
-              Your space.
-            </h1>
-
-            <p className="mx-auto mt-3 max-w-[340px] text-sm leading-6 text-[#756a60] sm:max-w-sm">
-              Sign in to continue shopping, manage your orders,
-              and keep your favourite pieces close.
-            </p>
-          </div>
-
-          {/* ==================================================
-              CLERK CARD
+              ACCOUNT CARD
           ================================================== */}
 
           <div className="w-full overflow-hidden border border-[#e6ddd1] bg-[#fffdf9] p-3 shadow-[0_20px_60px_rgba(33,27,23,0.06)] sm:p-5">

@@ -229,7 +229,6 @@ export async function GET(req: NextRequest) {
                 lastName: true,
                 email: true,
                 phone: true,
-                imageUrl: true,
               },
             },
           },
@@ -341,7 +340,17 @@ export async function GET(req: NextRequest) {
     return Response.json({
       success: true,
 
-      data: rows,
+      data: rows.map((row) => ({
+        ...row,
+        order: row.order
+          ? {
+              ...row.order,
+              user: row.order.user
+                ? { ...row.order.user, imageUrl: null }
+                : null,
+            }
+          : null,
+      })),
 
       pagination: {
         page: query.page,

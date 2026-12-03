@@ -41,12 +41,12 @@ export type AdminUserRole =
 
 export type AdminUser = {
   id: string;
-  clerkId: string;
   email: string;
-  firstName: string | null;
-  lastName: string | null;
+  firstName: string;
+  lastName: string;
   imageUrl: string | null;
   phone: string | null;
+  status: "active" | "inactive" | "suspended";
   isBanned: boolean;
   role: AdminUserRole;
   createdAt: string;

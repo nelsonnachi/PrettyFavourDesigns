@@ -15,9 +15,10 @@ import { AccountButton } from "@/components/(storefront)/account/account-button"
 
 import { useCart } from "@/lib/query/cart/cart-queries";
 import { useWishlist } from "@/lib/query/wishlist/wishlist-queries";
+import type { AuthUser } from "@/lib/auth/auth-user";
 
 interface StorefrontHeaderProps {
-  isAdmin?: boolean;
+  user: AuthUser | null;
 }
 
 const navigation = [
@@ -40,7 +41,7 @@ const navigation = [
 ];
 
 export function StorefrontHeader({
-  isAdmin = false,
+  user,
 }: StorefrontHeaderProps) {
   const [isCartOpen, setIsCartOpen] = useState(false);
 
@@ -150,7 +151,7 @@ export function StorefrontHeader({
 
             {/* Account */}
             <div>
-              <AccountButton isAdmin={isAdmin} />
+              <AccountButton user={user} />
             </div>
 
             {/* Mobile Navigation */}

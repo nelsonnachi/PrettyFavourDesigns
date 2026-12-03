@@ -10,16 +10,17 @@ export const userRoleSchema = z.enum([
   "super_admin",
 ]);
 
+export const userStatusSchema = z.enum([
+  "active",
+  "inactive",
+  "suspended",
+]);
+
 // ============================================================
 // CREATE USER
 // ============================================================
 
 export const createUserSchema = z.object({
-  clerkId: z
-    .string()
-    .trim()
-    .min(1, "Clerk ID is required"),
-
   email: z
     .string()
     .trim()
@@ -39,11 +40,6 @@ export const createUserSchema = z.object({
     .max(100, "Last name is too long")
     .optional(),
 
-  imageUrl: z
-    .string()
-    .url("Invalid image URL")
-    .optional(),
-
   phone: z
     .string()
     .trim()
@@ -51,10 +47,7 @@ export const createUserSchema = z.object({
     .max(30, "Phone number is too long")
     .optional(),
 
-  isBanned: z
-    .boolean()
-    .optional(),
-
+  status: userStatusSchema.optional(),
   role: userRoleSchema.optional(),
 });
 
@@ -89,6 +82,7 @@ export const updateMyProfileSchema = z.object({
     .trim()
     .min(7, "Invalid phone number")
     .max(30, "Phone number is too long")
+    .nullable()
     .optional(),
 });
 
@@ -97,10 +91,15 @@ export const updateMyProfileSchema = z.object({
 // ============================================================
 
 export const updateAdminUserSchema = z.object({
+  status: userStatusSchema.optional(),
   isBanned: z.boolean().optional(),
-
   role: userRoleSchema.optional(),
-});
+}).transform(({ isBanned, ...data }) => ({
+  ...data,
+  ...(data.status === undefined && isBanned !== undefined
+    ? { status: isBanned ? "suspended" as const : "active" as const }
+    : {}),
+}));
 
 // ============================================================
 // ADMIN USERS QUERY
@@ -130,6 +129,8 @@ export const adminUsersQuerySchema = z.object({
       "all",
       "active",
       "banned",
+      "inactive",
+      "suspended",
     ])
     .default("all"),
 

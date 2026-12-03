@@ -1,10 +1,5 @@
 "use client";
 
-import {
-  UserButton,
-  useUser,
-} from "@clerk/nextjs";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,38 +8,22 @@ import {
 } from "lucide-react";
 
 import { adminNavigation } from "./admin-navigation";
+import type { AuthUser } from "@/lib/auth/auth-user";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 import {
   useAdminUnreadContactMessageCount,
 } from "@/lib/query/contact-messages/contact-message-queries";
 
-export function AdminSidebar() {
+export function AdminSidebar({ user }: { user: AuthUser }) {
   const pathname = usePathname();
-
-  const {
-    user,
-    isLoaded,
-  } = useUser();
 
   const {
     data: unreadCount = 0,
   } = useAdminUnreadContactMessageCount();
 
-  const fullName = [
-    user?.firstName,
-    user?.lastName,
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  const displayName =
-    fullName ||
-    user?.username ||
-    "Admin";
-
-  const email =
-    user?.primaryEmailAddress
-      ?.emailAddress || "";
+  const displayName = `${user.firstName} ${user.lastName}`;
+  const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-card lg:flex lg:flex-col">
@@ -150,21 +129,9 @@ export function AdminSidebar() {
 
       <div className="border-t border-border p-4">
         <div className="flex items-center gap-3 rounded-lg px-2 py-3">
-          {/* Clerk avatar */}
-          {isLoaded && user ? (
-            <UserButton
-              appearance={{
-                elements: {
-                  avatarBox:
-                    "size-9",
-                },
-              }}
-            />
-          ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-medium">
-              A
-            </div>
-          )}
+          <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-medium">
+            {initials}
+          </div>
 
           {/* User information */}
           <div className="min-w-0 flex-1">
@@ -172,12 +139,10 @@ export function AdminSidebar() {
               {displayName}
             </p>
 
-            <p className="truncate text-xs text-muted-foreground">
-              {email ||
-                "Administrator"}
-            </p>
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
         </div>
+        <LogoutButton label="Sign out" className="mt-1 h-9 w-full justify-start px-2 text-muted-foreground" />
       </div>
     </aside>
   );

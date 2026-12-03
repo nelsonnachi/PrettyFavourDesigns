@@ -25,13 +25,11 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
       columns: {
         id: true,
-        clerkId: true,
         email: true,
         firstName: true,
         lastName: true,
-        imageUrl: true,
         phone: true,
-        isBanned: true,
+        status: true,
         role: true,
         createdAt: true,
         updatedAt: true,
@@ -79,7 +77,14 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       throw new ApiError("User not found", 404);
     }
 
-    return Response.json({ success: true, data: user });
+    return Response.json({
+      success: true,
+      data: {
+        ...user,
+        imageUrl: null,
+        isBanned: user.status === "suspended",
+      },
+    });
   } catch (error) {
     return handleApiError(error);
   }
@@ -122,12 +127,31 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       .update(users)
       .set({ ...data, updatedAt: new Date() })
       .where(eq(users.id, id))
-      .returning();
+      .returning({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        phone: users.phone,
+        status: users.status,
+        role: users.role,
+        emailVerified: users.emailVerified,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      });
+
+    if (!updatedUser) {
+      throw new ApiError("Failed to update user", 500);
+    }
 
     return Response.json({
       success: true,
       message: "User updated successfully",
-      data: updatedUser,
+      data: {
+        ...updatedUser,
+        imageUrl: null,
+        isBanned: updatedUser.status === "suspended",
+      },
     });
   } catch (error) {
     return handleApiError(error);

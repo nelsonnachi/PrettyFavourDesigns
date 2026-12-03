@@ -4,11 +4,10 @@
 
 export interface ContactMessageUser {
   id: string;
-  clerkId: string;
   email: string;
-  firstName: string | null;
-  lastName: string | null;
-  imageUrl: string | null;
+  firstName: string;
+  lastName: string;
+  imageUrl?: string | null;
   phone: string | null;
 }
 

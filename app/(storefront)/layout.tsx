@@ -9,13 +9,9 @@ export default async function StorefrontLayout({
 }) {
   const user = await getOptionalUser();
 
-  const isAdmin =
-    user?.role === "admin" ||
-    user?.role === "super_admin";
-
   return (
     <div className="min-h-screen bg-background">
-      <StorefrontHeader isAdmin={isAdmin} />
+      <StorefrontHeader user={user} />
 
       <main>{children}</main>
 

@@ -110,7 +110,6 @@ export async function GET(
                 lastName: true,
                 email: true,
                 phone: true,
-                imageUrl: true,
               },
             },
 
@@ -162,7 +161,19 @@ export async function GET(
 
     return Response.json({
       success: true,
-      data: payment,
+      data: payment
+        ? {
+            ...payment,
+            order: payment.order
+              ? {
+                  ...payment.order,
+                  user: payment.order.user
+                    ? { ...payment.order.user, imageUrl: null }
+                    : null,
+                }
+              : null,
+        }
+        : payment,
     });
   } catch (error) {
     return handleApiError(error);

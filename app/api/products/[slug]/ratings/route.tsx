@@ -107,7 +107,6 @@ export async function GET(req: NextRequest, context: RouteContext) {
             id: true,
             firstName: true,
             lastName: true,
-            imageUrl: true,
           },
         },
       },
@@ -124,7 +123,13 @@ export async function GET(req: NextRequest, context: RouteContext) {
     return Response.json({
       success: true,
 
-      data: productRatings,
+      data: productRatings.map((rating) => ({
+        ...rating,
+        user: {
+          ...rating.user,
+          imageUrl: null,
+        },
+      })),
     });
   } catch (error) {
     console.error("GET /api/products/[slug]/ratings error:", error);

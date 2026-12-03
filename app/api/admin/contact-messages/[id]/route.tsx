@@ -72,11 +72,9 @@ export async function GET(
           user: {
             columns: {
               id: true,
-              clerkId: true,
               email: true,
               firstName: true,
               lastName: true,
-              imageUrl: true,
               phone: true,
             },
           },

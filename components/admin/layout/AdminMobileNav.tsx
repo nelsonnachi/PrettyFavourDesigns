@@ -1,33 +1,29 @@
 "use client";
 
-import { UserButton, useUser } from "@clerk/nextjs";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ArrowLeft, X } from "lucide-react";
 
 import { adminNavigation } from "./admin-navigation";
+import type { AuthUser } from "@/lib/auth/auth-user";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 import { useAdminUnreadContactMessageCount } from "@/lib/query/contact-messages/contact-message-queries";
 
 interface AdminMobileNavProps {
   open: boolean;
   onClose: () => void;
+  user: AuthUser;
 }
 
-export function AdminMobileNav({ open, onClose }: AdminMobileNavProps) {
+export function AdminMobileNav({ open, onClose, user }: AdminMobileNavProps) {
   const pathname = usePathname();
-
-  const { user, isLoaded } = useUser();
 
   const { data: unreadCount = 0 } = useAdminUnreadContactMessageCount();
 
-  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
-
-  const displayName = fullName || user?.username || "Admin";
-
-  const email = user?.primaryEmailAddress?.emailAddress || "";
+  const displayName = `${user.firstName} ${user.lastName}`;
+  const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
 
   if (!open) {
     return null;
@@ -135,33 +131,22 @@ export function AdminMobileNav({ open, onClose }: AdminMobileNavProps) {
         </nav>
 
         {/* ================================================== */}
-        {/* CLERK ADMIN ACCOUNT */}
+        {/* ADMIN ACCOUNT */}
         {/* ================================================== */}
 
         <div className="border-t border-border p-4">
           <div className="flex items-center gap-3 rounded-lg px-2 py-3">
-            {isLoaded && user ? (
-              <UserButton
-                appearance={{
-                  elements: {
-                    avatarBox: "size-9",
-                  },
-                }}
-              />
-            ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-medium">
-                A
-              </div>
-            )}
+            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-medium">
+              {initials}
+            </div>
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{displayName}</p>
 
-              <p className="truncate text-xs text-muted-foreground">
-                {email || "Administrator"}
-              </p>
+              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
             </div>
           </div>
+          <LogoutButton label="Sign out" className="mt-1 h-9 w-full justify-start px-2 text-muted-foreground" />
         </div>
       </aside>
     </div>

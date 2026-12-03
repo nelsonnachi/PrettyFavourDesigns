@@ -1,21 +1,23 @@
 "use client";
 
-import { UserButton, useUser } from "@clerk/nextjs";
-
 import {
   Bell,
   Menu,
   Search,
 } from "lucide-react";
+import type { AuthUser } from "@/lib/auth/auth-user";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 interface AdminHeaderProps {
   onMenuClick: () => void;
+  user: AuthUser;
 }
 
 export function AdminHeader({
   onMenuClick,
+  user,
 }: AdminHeaderProps) {
-  const { user, isLoaded } = useUser();
+  const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 h-[72px] border-b border-border bg-background/95 backdrop-blur">
@@ -66,18 +68,14 @@ export function AdminHeader({
 
           <div className="h-7 w-px bg-border" />
 
-          {/* Clerk account */}
-          {isLoaded && user ? (
-            <UserButton
-              appearance={{
-                elements: {
-                  avatarBox: "size-9",
-                },
-              }}
-            />
-          ) : (
-            <div className="size-9 shrink-0 rounded-full bg-secondary" />
-          )}
+          <div className="hidden text-right sm:block">
+            <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
+            <p className="text-xs text-muted-foreground">{user.role.replace("_", " ")}</p>
+          </div>
+          <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+            {initials}
+          </div>
+          <LogoutButton label="Sign out" className="h-9 px-2 text-muted-foreground" />
         </div>
       </div>
     </header>

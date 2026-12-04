@@ -294,9 +294,12 @@ export function StorefrontFooter() {
             </Link>
           </div>
 
-          <p className="text-[#8a7e73]">
-            BUILT by StoryBuiltAfrica
-          </p>
+            <Link
+              href="www.storybuiltafrica.com"
+              className="text-[#8a7e73]"
+            >
+            EMPOWERED by STORYBUILT AFRICA
+            </Link>
         </div>
       </div>
     </footer>

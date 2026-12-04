@@ -60,9 +60,7 @@ export function StorefrontFooter() {
 
   const subscribeMutation = useSubscribeToNewsletter();
 
-  function handleNewsletterSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  function handleNewsletterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const trimmedEmail = email.trim();
@@ -104,10 +102,7 @@ export function StorefrontFooter() {
           ==================================================== */}
 
           <div className="max-w-md">
-            <Link
-              href="/"
-              className="group inline-flex flex-col leading-none"
-            >
+            <Link href="/" className="group inline-flex flex-col leading-none">
               <span className="font-serif text-[34px] font-semibold tracking-[0.08em] transition-colors duration-300 group-hover:text-[#e85d22]">
                 SHOPPFD
               </span>
@@ -194,10 +189,7 @@ export function StorefrontFooter() {
               noValidate
               className="flex max-w-sm border-b border-white/20 pb-2"
             >
-              <label
-                htmlFor="footer-newsletter-email"
-                className="sr-only"
-              >
+              <label htmlFor="footer-newsletter-email" className="sr-only">
                 Email address
               </label>
 
@@ -229,10 +221,7 @@ export function StorefrontFooter() {
             ================================================== */}
 
             {subscribeMutation.isSuccess && (
-              <p
-                role="status"
-                className="mt-3 text-[11px] text-[#e85d22]"
-              >
+              <p role="status" className="mt-3 text-[11px] text-[#e85d22]">
                 You are now subscribed. Thank you!
               </p>
             )}
@@ -242,10 +231,7 @@ export function StorefrontFooter() {
             ================================================== */}
 
             {subscribeMutation.isError && (
-              <p
-                role="alert"
-                className="mt-3 text-[11px] text-red-300"
-              >
+              <p role="alert" className="mt-3 text-[11px] text-red-300">
                 Something went wrong. Please try again.
               </p>
             )}
@@ -267,9 +253,7 @@ export function StorefrontFooter() {
         ====================================================== */}
 
         <div className="flex flex-col gap-4 py-6 text-[9px] uppercase tracking-[0.12em] text-[#756a60] sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {new Date().getFullYear()} SHOPPFD. All rights reserved.
-          </p>
+          <p>© {new Date().getFullYear()} SHOPPFD. All rights reserved.</p>
 
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <Link
@@ -294,12 +278,14 @@ export function StorefrontFooter() {
             </Link>
           </div>
 
-            <Link
-              href="www.storybuiltafrica.com"
-              className="text-[#8a7e73]"
-            >
+          <Link
+            href="https://storybuiltafrica.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#8a7e73]"
+          >
             EMPOWERED by STORYBUILT AFRICA
-            </Link>
+          </Link>
         </div>
       </div>
     </footer>
